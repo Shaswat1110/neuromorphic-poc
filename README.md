@@ -24,6 +24,8 @@ _Results are filled in by `python -m bench.report --update-readme` after the ben
 
 Measuring the original hackathon code turned up problems that mattered more than any speed-up:
 
+**In plain words:** with the original code, the network emitted **zero hidden spikes** on the real clips that were probed (three clips from different gesture classes, first 500 ms each), and STDP **never updated a single weight** (the learner's step was never called, so the weight gradient stayed `None`). The spike line on the old dashboard was therefore the random 0-50 fallback in `server.py`, and pressing "Enable STDP" did nothing. Both are fixed below, and every number on this page and in the demo comes from the corrected code.
+
 | Finding in the original code | Effect | Fix |
 |---|---|---|
 | The default weight initialisation is so small that the hidden layer **never fires** on real DVS input (0 spikes). | The "real-time spike density" chart was showing the random 0-50 numbers that `server.py` substituted for empty windows. | Random substitution removed; silent windows now show a real `0`. A scalar `init_gain` (calibrated, about 6) makes the network fire (~2% of neurons per 10 ms step). |
@@ -42,6 +44,10 @@ Measuring the original hackathon code turned up problems that mattered more than
 * **Remote state** (optional): a Supabase row (`snn_state.learning_active`) can toggle STDP remotely. Without Supabase the state is kept in memory.
 
 ![Dashboard](docs/dashboard.png)
+
+## Demo (replay, not live)
+
+`docs/demo/index.html` is a static page that replays **real recorded telemetry** (spikes, input events, sparsity, dense-versus-event-driven compute time and operation counts per 500 ms window) for one held-out-user clip per gesture, together with the accuracy and efficiency tables from `results/results.json`. It is a replay of recorded measurements, not a live system, and contains no random or simulated values. Open it locally by double-clicking the file. Re-record it with `python -m bench.record_demo`.
 
 ## Run locally
 
@@ -71,6 +77,7 @@ python -m bench.pilot_lr                # pick the STDP learning rate on validat
 python -m bench.run_eval --k 5 --seeds 0 1 2
 python -m bench.efficiency              # run on an otherwise idle machine
 python -m bench.report --update-readme
+python -m bench.record_demo            # re-record docs/demo/data.js (idle machine)
 ```
 
 ## Limitations
