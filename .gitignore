@@ -3,3 +3,7 @@ datasets/
 __pycache__/
 .env
 *.pyc
+venv-gpu/
+results/cache/
+results/run.log
+results/partial/

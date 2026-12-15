@@ -3,7 +3,7 @@ import torch.nn as nn
 from spikingjelly.activation_based import learning
 
 class STDPLearningProtocol:
-    def __init__(self, model: nn.Module, lr=0.001):
+    def __init__(self, model: nn.Module, lr=0.1):
         self.model = model
         self.lr = lr
         
@@ -29,30 +29,26 @@ class STDPLearningProtocol:
         # penalties requires direct modification of the membrane potential (`self.lif1.v`) 
         # precisely during the single-step temporal execution loop.
         
-    def f_weight_update(self, x, weight):
+    @staticmethod
+    def f_weight_update(weight):
+        """Soft-bound weight dependence f(w) = 1 - |w| (SpikingJelly calls f_pre(w) / f_post(w)
+        with the weight only; the original two-argument version raised a TypeError)."""
+        return 1.0 - torch.abs(weight)
+
+    def update_weights(self, steps=50):
+        """Apply the STDP update accumulated over the last window.
+
+        Fixes vs. the original: (1) ``STDPLearner.step()`` is now actually called (before, weights
+        never changed), and (2) the update is *added* (potentiation = +). The library returns
+        dw with potentiation positive; the original code stored it as a gradient and added the
+        negation, which would have inverted the rule.
         """
-        Custom weight update function.
-        x: STDP trace (computed by SpikingJelly based on spike timings).
-        weight: Current weights of the synapse.
-        """
-        # A simple multiplicative/additive STDP rule.
-        # SpikingJelly's STDPLearner populates `.grad` with the result of this function
-        # accumulated over the time steps.
-        # Returning x applies a direct update proportional to the trace.
-        # We apply soft-bound to keep weights in [-1, 1].
-        bound = 1.0 - torch.abs(weight)
-        return x * bound
-        
-    def update_weights(self):
-        """
-        Applies the accumulated STDP gradients to the model weights.
-        """
-        # The learner has accumulated gradients in self.model.fc1.weight.grad
-        if self.model.fc1.weight.grad is not None:
-            with torch.no_grad():
-                self.model.fc1.weight.data += self.lr * self.model.fc1.weight.grad
-                self.model.fc1.weight.grad.zero_()
-                
+        with torch.no_grad():
+            dw = self.stdp_learner.step(on_grad=False)
+            if dw is not None:
+                w = self.model.fc1.weight
+                w.add_(self.lr * dw / steps).clamp_(-1.0, 1.0)
+
     def reset(self):
         """
         Resets the internal traces of the STDPLearner for the next sequence.
@@ -63,11 +59,11 @@ if __name__ == "__main__":
     from snn_core import ShallowSNN
     
     print("Testing STDP Protocol Initialization...")
-    model = ShallowSNN().to('cuda')
+    model = ShallowSNN().to('cpu')
     stdp = STDPLearningProtocol(model)
     
     # Mock data run
-    mock_input = torch.rand(5, 2, 2, 128, 128).to('cuda')
+    mock_input = torch.rand(5, 2, 2, 128, 128).to('cpu')
     s1, s2 = model(mock_input, apply_inhibition=True)
     
     print("Pre-update weight sum:", model.fc1.weight.sum().item())

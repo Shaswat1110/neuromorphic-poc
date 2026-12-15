@@ -177,7 +177,7 @@
 <body>
     <header>
         <h1>Neuromorphic Pipeline Telemetry</h1>
-        <p style="color: var(--text-muted); margin-top: 0.5rem;">SNN Real-Time CUDA Simulation Dashboard</p>
+        <p style="color: var(--text-muted); margin-top: 0.5rem;">SNN Real-Time Simulation Dashboard (software-simulated)</p>
     </header>
 
     <div class="container">
@@ -203,6 +203,16 @@
                 <button id="toggleLearningBtn" onclick="toggleLearning()">Enable STDP</button>
             </div>
             
+            <div class="status-card" style="padding: 1rem; text-align: left;">
+                <div class="status-label" style="text-align: center;">Last 500 ms window (measured)</div>
+                <div style="font-size: 0.85rem; line-height: 1.7; margin-top: 0.5rem; color: var(--text-muted);">
+                    <div>Input events: <b id="mEvents">-</b> (<span id="mSparsity">-</span> of pixels active)</div>
+                    <div>Compute time: <b id="mCompute">-</b> ms on <span id="mDevice">-</span></div>
+                    <div>Event-driven ops: <b id="mSops">-</b> vs dense <b id="mDense">-</b> MACs</div>
+                    <div id="mSilent" style="color: var(--neon-purple, #a855f7); display: none;">Silent window: the network emitted no spikes (real value, not a fault).</div>
+                </div>
+            </div>
+
             <div class="status-card" style="padding: 1rem;">
                 <div class="status-label">Connection Status</div>
                 <div id="wsStatus" style="color: var(--neon-green); margin-top: 0.5rem; font-weight: bold;">Connected</div>
@@ -242,7 +252,7 @@
                 scales: {
                     y: {
                         beginAtZero: true,
-                        max: 70,
+                        suggestedMax: 100,   // auto-scales to real spike counts (was a hard cap of 70)
                         grid: { color: 'rgba(255, 255, 255, 0.05)' },
                         ticks: { color: '#94a3b8' }
                     },
@@ -300,6 +310,16 @@
 
             // Update stats
             document.getElementById('currentRate').textContent = data.spike_rate;
+            if (data.input_events !== undefined) {
+                const fmt = (n) => Number(n).toLocaleString();
+                document.getElementById('mEvents').textContent = fmt(data.input_events);
+                document.getElementById('mSparsity').textContent = (data.sparsity * 100).toFixed(2) + '%';
+                document.getElementById('mCompute').textContent = data.compute_ms.toFixed(1);
+                document.getElementById('mDevice').textContent = data.device;
+                document.getElementById('mSops').textContent = fmt(data.sops);
+                document.getElementById('mDense').textContent = fmt(data.dense_macs);
+                document.getElementById('mSilent').style.display = data.spike_rate === 0 ? 'block' : 'none';
+            }
 
             // Update learning state UI
             const btn = document.getElementById('toggleLearningBtn');

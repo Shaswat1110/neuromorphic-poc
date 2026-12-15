@@ -3,7 +3,7 @@ import torch.nn as nn
 from spikingjelly.activation_based import neuron, layer, functional
 
 class ShallowSNN(nn.Module):
-    def __init__(self, in_channels=2, height=128, width=128, hidden_size=256, num_classes=11):
+    def __init__(self, in_channels=2, height=128, width=128, hidden_size=256, num_classes=11, init_gain=1.0):
         super().__init__()
         self.flat_size = in_channels * height * width
         self.hidden_size = hidden_size
@@ -14,6 +14,12 @@ class ShallowSNN(nn.Module):
         # Spatial matrix operations remain fully vectorized on CUDA.
         
         self.fc1 = layer.Linear(self.flat_size, hidden_size, step_mode='s')
+        # The default nn.Linear init is so small that the hidden layer never reaches threshold on real
+        # DVS input (0 spikes). ``init_gain`` rescales the first-layer weights so the network fires;
+        # bench/ calibrates a value (~6) that gives ~2% hidden firing per step.
+        if init_gain != 1.0:
+            with torch.no_grad():
+                self.fc1.weight.mul_(init_gain)
         self.lif1 = neuron.LIFNode(tau=2.0, step_mode='s', v_threshold=1.0)
         
         self.fc2 = layer.Linear(hidden_size, num_classes, step_mode='s')
@@ -74,8 +80,8 @@ class ShallowSNN(nn.Module):
 if __name__ == "__main__":
     print("Testing SNN forward pass...")
     # Mock data: Time=50, Batch=2, C=2, H=128, W=128
-    mock_input = torch.rand(50, 2, 2, 128, 128).to('cuda')
-    model = ShallowSNN().to('cuda')
+    mock_input = torch.rand(50, 2, 2, 128, 128).to('cpu')
+    model = ShallowSNN().to('cpu')
     s1, s2 = model(mock_input, apply_inhibition=True)
     print(f"Hidden spikes shape: {s1.shape}")
     print(f"Output spikes shape: {s2.shape}")
