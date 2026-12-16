@@ -8,7 +8,7 @@ Built with **PyTorch**, **SpikingJelly**, **FastAPI** and (optionally) **Supabas
 
 ## My contribution
 
-> _TODO (repo owner): write 1-2 sentences on what you built in the team (for example the SNN core, the STDP protocol, the dashboard, or the telemetry backend). This section is intentionally left for you to fill in._
+This was a two-person project. My teammate led the architecture decisions, and I did most of the implementation during the hackathon. The post-hackathon audit, fixes and benchmarks described below were done later, with AI assistance.
 
 ## Results
 
