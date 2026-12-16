@@ -1,0 +1,75 @@
+/* Shared polish for the demo pages: color palettes, hover fills, scroll animations. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --g1:#1D5BD8; --g2:#0E7490; --accent:#1D5BD8;
+}
+:root[data-theme="dark"] { --accent:#5B90FF; }
+:root[data-accent="sunset"] { --g1:#C2410C; --g2:#9A5B00; --accent:#C2410C; }
+:root[data-theme="dark"][data-accent="sunset"] { --accent:#FF8A4C; }
+:root[data-accent="forest"] { --g1:#0B7A55; --g2:#3F6F12; --accent:#0B7A55; }
+:root[data-theme="dark"][data-accent="forest"] { --accent:#3FCB93; }
+
+body { background:
+  radial-gradient(900px 420px at 92% -8%, color-mix(in srgb, var(--g2) 13%, transparent), transparent 70%),
+  radial-gradient(800px 420px at -6% 4%, color-mix(in srgb, var(--g1) 12%, transparent), transparent 70%),
+  var(--paper); }
+
+a.ghost { display:inline-flex; align-items:center; text-decoration:none; }
+
+/* Buttons: a gradient fills in on hover. The gradient sits on a pseudo-element so only opacity animates. */
+.ghost, .solid, .chips button, .transport button {
+  position:relative; isolation:isolate;
+  transition:transform .18s var(--ease-out), color .18s ease, border-color .18s ease !important;
+}
+.ghost::after, .solid::after, .chips button::after, .transport button::after {
+  content:""; position:absolute; inset:-1px; z-index:-1; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(100deg, var(--g1), var(--g2));
+  opacity:0; transition:opacity .18s ease;
+}
+.chips button[aria-pressed="true"], .transport button, .solid {
+  border-color:transparent !important; color:#fff !important;
+}
+.chips button[aria-pressed="true"]::after, .transport button::after, .solid::after { opacity:1; }
+
+@media (hover:hover) and (pointer:fine) {
+  .ghost:hover:not(:disabled), .chips button:hover:not(:disabled) { color:#fff; border-color:transparent; }
+  .ghost:hover:not(:disabled)::after, .chips button:hover:not(:disabled)::after { opacity:1; }
+  .ghost:hover:not(:disabled), .solid:hover:not(:disabled),
+  .chips button:hover:not(:disabled), .transport button:hover {
+    transform:scale(1.06);
+    box-shadow:0 6px 18px -8px color-mix(in srgb, var(--g1) 70%, transparent);
+  }
+}
+.ghost:active:not(:disabled), .solid:active:not(:disabled),
+.chips button:active:not(:disabled), .transport button:active { transform:scale(.96) !important; }
+
+.prob:first-child .f, .bar.hi .f { background:linear-gradient(90deg, var(--g1), var(--g2)) !important; }
+
+/* Palette switcher */
+.palette { display:flex; align-items:center; gap:2px; }
+.palette button { width:32px; height:38px; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center; }
+.palette button::before {
+  content:""; width:20px; height:20px; border-radius:50%;
+  background:linear-gradient(135deg, var(--a), var(--b));
+  box-shadow:0 0 0 2px transparent; transition:transform .18s var(--ease-out), box-shadow .18s ease;
+}
+.palette button[aria-pressed="true"]::before { box-shadow:0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+@media (hover:hover) and (pointer:fine) { .palette button:hover::before { transform:scale(1.25); } }
+
+/* Scroll animations. Only applied once the script has marked elements, so nothing is hidden without JS. */
+.pop { opacity:0; transform:translateY(28px) scale(.97);
+  transition:opacity .5s var(--ease-out), transform .6s var(--ease-out); transition-delay:var(--d, 0ms); }
+.pop.in { opacity:1; transform:none; }
+.pop .bar .f { transform:scaleX(0); transform-origin:left; transition:transform .9s var(--ease-out); }
+.pop.in .bar .f { transform:scaleX(1); }
+
+@media (prefers-reduced-motion:reduce) {
+  .pop { transform:none; transition:opacity .2s ease; }
+  .pop .bar .f { transform:none; transition:none; }
+  .ghost, .solid, .chips button, .transport button { transform:none !important; }
+}
+
+@media (max-width:640px) {
+  .top, .top .links { flex-wrap:wrap; gap:8px; }
+  .top .ghost { white-space:nowrap; }
+}

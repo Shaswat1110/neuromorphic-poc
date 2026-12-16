@@ -8,10 +8,6 @@
 <meta property="og:title" content="This network only sees things move">
 <meta property="og:description" content="A spiking neural network recognising gestures from an event camera.">
 <meta name="theme-color" content="#DDE2E9">
-<script>
-  try { var t = localStorage.getItem('theme'); if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
@@ -128,14 +124,16 @@
   @media (max-width:480px) { .page { padding:0 16px; } .sensor .key { display:none; } .transport { gap:8px; } .transport button { width:76px; } .top .team { display:none; } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
+<link rel="stylesheet" href="ui.css">
+<script src="ui.js"></script>
 </head>
 <body>
 <div class="page">
   <div class="top">
     <span class="team">Team Pravak, NeuroNex hackathon</span>
     <span class="links">
-      <a href="live/">Try it with your webcam</a>
-      <a href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
+      <a class="ghost" href="live/">Try it with your webcam</a>
+      <a class="ghost" href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
       <button class="ghost" id="theme" type="button"></button>
     </span>
   </div>
