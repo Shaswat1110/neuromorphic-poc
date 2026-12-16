@@ -23,7 +23,7 @@ a.ghost { display:inline-flex; align-items:center; text-decoration:none; }
   background:linear-gradient(100deg, var(--g1), var(--g2));
   -webkit-mask-image:radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--r) - 40px), transparent var(--r));
   mask-image:radial-gradient(circle at var(--x, 50%) var(--y, 50%), #000 calc(var(--r) - 40px), transparent var(--r));
-  --r:0px; transition:--r .85s cubic-bezier(0.33, 1, 0.68, 1);
+  --r:0px; transition:--r .72s cubic-bezier(0.33, 1, 0.68, 1);
 }
 .chips button[aria-pressed="true"], .transport button, .solid {
   border-color:transparent !important; color:#fff !important;
