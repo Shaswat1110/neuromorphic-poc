@@ -1,0 +1,19 @@
+{
+ "torch": "2.11.0+cu128",
+ "cuda_available": true,
+ "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "arch_list": [
+  "sm_75",
+  "sm_80",
+  "sm_86",
+  "sm_90",
+  "sm_100",
+  "sm_120"
+ ],
+ "cpu_ms_median": 55.51410000771284,
+ "gpu_ms_median": 30.385849997401237,
+ "speedup": 1.826972094328798,
+ "spike_mismatches": 0,
+ "hidden_spikes_compared": 70974,
+ "n_windows": 60
+}

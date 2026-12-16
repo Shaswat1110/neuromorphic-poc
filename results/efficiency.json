@@ -1,0 +1,48 @@
+{
+ "weights": "STDP+inhibition weights (fold 0, seed 0)",
+ "n_windows": 160,
+ "threads_1": {
+  "dense_ms_median": 51.55125001328997,
+  "dense_ms_p95": 58.343539998168126,
+  "event_ms_median": 10.182850004639477,
+  "event_ms_p95": 16.66703000955749,
+  "speedup_median": 5.0625561596019155,
+  "real_time_factor_dense": 0.10310250002657995,
+  "real_time_factor_event": 0.020365700009278953,
+  "spike_mismatches": 0,
+  "hidden_spikes_compared": 189968
+ },
+ "threads_8": {
+  "dense_ms_median": 52.8784999914933,
+  "dense_ms_p95": 54.05306004395243,
+  "event_ms_median": 7.578199991257861,
+  "event_ms_p95": 9.618254951783456,
+  "speedup_median": 6.977712392453806,
+  "real_time_factor_dense": 0.1057569999829866,
+  "real_time_factor_event": 0.015156399982515723,
+  "spike_mismatches": 0,
+  "hidden_spikes_compared": 189968
+ },
+ "ops_per_window": {
+  "events_mean": 29439.48125,
+  "events_p5": 8145.2,
+  "events_p95": 67979.59999999999,
+  "active_pixel_fraction_mean": 0.01161181640625,
+  "hidden_spikes_mean": 1187.3,
+  "hidden_rate": 0.0927578125,
+  "dense_macs": 419571200,
+  "event_sops_mean": 7549567.5,
+  "op_reduction_x": 55.57552800210078,
+  "neuron_updates": 13350
+ },
+ "energy_estimate_uJ_per_window": {
+  "dense": 1930.0275200000003,
+  "event_driven": 6.79461075,
+  "constants_pJ": {
+   "MAC": 4.6000000000000005,
+   "AC": 0.9
+  },
+  "note": "estimate from op counts and 45 nm literature constants; excludes memory access; not measured on hardware",
+  "ratio_x": 284.052698677404
+ }
+}
