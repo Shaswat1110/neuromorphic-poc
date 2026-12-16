@@ -5,28 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gesture recognition with a spiking neural network</title>
 <meta name="description" content="Watch what an event camera sees and how a spiking neural network recognises the gesture. A replay of real recorded runs.">
+<meta property="og:title" content="This network only sees things move">
+<meta property="og:description" content="A spiking neural network recognising gestures from an event camera.">
+<meta name="theme-color" content="#DDE2E9">
+<script>
+  try { var t = localStorage.getItem('theme'); if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper:#E8ECF1; --ink:#0E1621; --muted:#526071; --rule:#C9D1DC;
-    --sensor:#05070B; --on:#FFB224; --off:#3D7BFF; --right:#0E7352; --wrong:#B3302A;
+    color-scheme:light;
+    --paper:#DDE2E9; --ink:#0E1621; --muted:#46535F; --rule:#BCC5D1; --track:rgba(14,22,33,.07); --bar:#75839A;
+    --sensor:#05070B; --on:#FFB224; --off:#3D7BFF; --accent:#2460DE; --right:#0B6547; --wrong:#A32620;
+  }
+  :root[data-theme="dark"] {
+    color-scheme:dark;
+    --paper:#131820; --ink:#E3E8EF; --muted:#9AA6B6; --rule:#303A48; --track:rgba(227,232,239,.08); --bar:#66758B;
+    --accent:#5B90FF; --right:#4CC79A; --wrong:#FF857D;
   }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--paper); color:var(--ink);
          font:400 16px/1.55 Archivo, "Segoe UI", system-ui, sans-serif; font-variant-numeric:tabular-nums; }
   .page { max-width:1160px; margin:0 auto; padding:0 24px; }
   a { color:inherit; }
-  :focus-visible { outline:2px solid var(--off); outline-offset:3px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 
-  .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:20px 0; font-size:14px; color:var(--muted); }
-  h1 { font-size:clamp(38px, 6.4vw, 76px); line-height:.98; letter-spacing:-.015em; margin:20px 0 14px;
-       font-weight:600; font-stretch:118%; max-width:15ch; text-wrap:balance; }
-  .lede { max-width:62ch; margin:0 0 32px; color:var(--muted); font-size:18px; }
+  .top .links { display:flex; align-items:center; gap:18px; }
+  .ghost { font:inherit; font-size:14px; color:var(--ink); background:transparent; border:1px solid var(--rule); border-radius:999px;
+    min-height:38px; padding:0 14px; cursor:pointer; transition:border-color .15s, transform .1s; }
+  .ghost:hover { border-color:var(--ink); }
+  button:active:not(:disabled) { transform:scale(.97); }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; font-size:14px; color:var(--muted); }
+  h1 { font-size:clamp(36px, 5.2vw, 62px); line-height:.98; letter-spacing:-.015em; margin:8px 0 12px;
+       font-weight:600; font-stretch:118%; max-width:22ch; text-wrap:balance; }
+  .lede { max-width:70ch; margin:0 0 24px; color:var(--muted); font-size:18px; }
 
   .stage { display:grid; grid-template-columns:minmax(0, 560px) minmax(0, 1fr); gap:40px; align-items:start; }
-  .sensor { position:relative; aspect-ratio:1; background:var(--sensor); border-radius:6px; overflow:hidden; }
+  .sensor { position:relative; aspect-ratio:1; background:var(--sensor); border-radius:6px; overflow:hidden; box-shadow:0 0 0 1px var(--rule); }
   .sensor canvas { width:100%; height:100%; display:block; image-rendering:pixelated; }
   .sensor .clock { position:absolute; left:14px; top:11px; color:#8E9BAE; font-size:13px; }
   .sensor .key { position:absolute; right:14px; top:11px; display:flex; gap:14px; color:#8E9BAE; font-size:12px; }
@@ -48,20 +66,35 @@
   .prob .l { display:flex; justify-content:space-between; gap:12px; font-size:14px; margin-bottom:5px; }
   .prob .t { height:6px; background:var(--rule); border-radius:3px; overflow:hidden; }
   .prob .f { height:100%; background:var(--ink); transform-origin:left; transform:scaleX(0); transition:transform .35s ease; }
-  .prob:first-child .f { background:var(--off); }
+  .prob:first-child .f { background:var(--accent); }
 
   .now { display:grid; grid-template-columns:1fr 1fr; margin-top:28px; border-top:1px solid var(--rule); }
   .now div { padding:14px 0 2px; }
   .now b { display:block; font-size:25px; font-weight:550; font-stretch:105%; line-height:1.15; }
   .now span { font-size:13px; color:var(--muted); }
 
-  .pick { margin:30px 0 0; }
-  .pick p { margin:0 0 10px; color:var(--muted); font-size:14px; }
+  .pick { margin:0 0 22px; }
+  .pick .head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+  .pick p { margin:0; color:var(--muted); font-size:14px; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .chips button { font:inherit; font-size:14px; padding:8px 14px; border-radius:999px; border:1px solid var(--rule);
-    background:transparent; color:var(--ink); cursor:pointer; transition:background .15s, border-color .15s, color .15s; }
-  .chips button:hover { border-color:var(--ink); }
+  .chips button { font:inherit; font-size:14px; padding:7px 13px; border-radius:999px; border:1px solid var(--rule);
+    background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap; transition:background .15s, border-color .15s, color .15s, transform .1s; }
+  .chips button:hover:not(:disabled) { border-color:var(--ink); }
   .chips button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--paper); }
+  .chips button:disabled { cursor:default; }
+  .chips button:disabled:not([aria-pressed="true"]) { opacity:.45; }
+
+  .history { margin-top:14px; }
+  .blocks { display:flex; gap:3px; }
+  .blocks button { flex:1; min-width:0; height:28px; padding:9px 0; border:0; background:transparent; cursor:pointer; }
+  .blocks button::before { content:""; display:block; height:10px; border-radius:2px; background:var(--track); transition:background .2s; }
+  .blocks button.ok::before { background:var(--right); }
+  .blocks button.no::before { background:var(--wrong); }
+  .history p { margin:2px 0 0; font-size:13px; color:var(--muted); }
+  .quizbar { display:none; margin-top:20px; gap:12px; align-items:center; flex-wrap:wrap; }
+  .quizbar span { font-size:14px; color:var(--muted); }
+  body.quiz .quizbar { display:flex; }
+  body.asking .probs, body.asking .now, body.asking .history { visibility:hidden; }
 
   section.block { display:grid; grid-template-columns:260px minmax(0, 1fr); gap:40px; padding:64px 0; border-top:1px solid var(--rule); }
   section.block:first-of-type { margin-top:72px; }
@@ -72,9 +105,9 @@
 
   .bars { display:grid; gap:18px; }
   .bar .l { display:flex; justify-content:space-between; gap:16px; margin-bottom:6px; font-size:15px; }
-  .bar .t { height:12px; background:rgba(14,22,33,.06); border-radius:2px; overflow:hidden; }
-  .bar .f { height:100%; background:#8794A6; }
-  .bar.hi .f { background:var(--off); } .bar.hi .l { font-weight:600; }
+  .bar .t { height:12px; background:var(--track); border-radius:2px; overflow:hidden; }
+  .bar .f { height:100%; background:var(--bar); }
+  .bar.hi .f { background:var(--accent); } .bar.hi .l { font-weight:600; }
   .note { font-size:14px; color:var(--muted); margin:18px 0 0; max-width:70ch; }
   .sub { font-size:15px; font-weight:600; margin:34px 0 14px; } .sub:first-child { margin-top:0; }
 
@@ -82,24 +115,41 @@
 
   @media (max-width:900px) {
     .stage { grid-template-columns:minmax(0, 1fr); gap:28px; }
-    .sensor, .transport { max-width:560px; }
+    .sensor, .transport, .history { max-width:560px; }
     section.block { grid-template-columns:minmax(0, 1fr); gap:22px; padding:48px 0; }
   }
-  @media (max-width:480px) { .page { padding:0 16px; } .sensor .key { display:none; } .transport { gap:8px; } .transport button { width:76px; } }
+  @media (max-width:640px) {
+    .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:3px 16px; }
+    .chips::-webkit-scrollbar { display:none; }
+    .chips button, .ghost, .transport button, .transport select { min-height:44px; }
+    .lede { font-size:16px; }
+  }
+  @media (max-width:480px) { .page { padding:0 16px; } .sensor .key { display:none; } .transport { gap:8px; } .transport button { width:76px; } .top .team { display:none; } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
 <div class="page">
   <div class="top">
-    <span>Team Pravak, NeuroNex hackathon</span>
-    <a href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
+    <span class="team">Team Pravak, NeuroNex hackathon</span>
+    <span class="links">
+      <a href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
+      <button class="ghost" id="theme" type="button"></button>
+    </span>
   </div>
 
   <header>
     <h1>This network only sees things move</h1>
     <p class="lede">An event camera reports only the pixels that change. A small spiking neural network watches those changes and names the gesture. Below is a replay of real runs on a person it never trained on.</p>
   </header>
+
+  <div class="pick">
+    <div class="head">
+      <p id="pickLabel">Pick a gesture</p>
+      <button class="ghost" id="quiz" type="button">Quiz me</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-labelledby="pickLabel"></div>
+  </div>
 
   <div class="stage">
     <div>
@@ -116,6 +166,10 @@
           <option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option>
         </select>
       </div>
+      <div class="history">
+        <div class="blocks" id="blocks"></div>
+        <p>Each block is half a second: green when the guess was right, red when it was wrong.</p>
+      </div>
     </div>
 
     <div class="read">
@@ -123,6 +177,10 @@
       <div class="guess" id="guess"></div>
       <div class="verdict" id="verdict" aria-live="polite"></div>
       <div class="probs" id="probs"></div>
+      <div class="quizbar">
+        <button class="ghost" id="next" type="button">Next clip</button>
+        <span id="score"></span>
+      </div>
       <div class="now">
         <div><b id="sEvents">-</b><span>events in this half second</span></div>
         <div><b id="sSpikes">-</b><span>neuron spikes</span></div>
@@ -130,11 +188,6 @@
         <div><b id="sOps">-</b><span>fewer operations than dense</span></div>
       </div>
     </div>
-  </div>
-
-  <div class="pick">
-    <p>Try another gesture</p>
-    <div class="chips" id="chips"></div>
   </div>
 
   <section class="block">
@@ -182,6 +235,8 @@
   const glow = new Float32Array(16384), pol = new Uint8Array(16384);
   const ON = [255, 178, 36], OFF = [61, 123, 255], BG = [5, 7, 11];
 
+  let quiz = false, asking = false, answered = null, score = { n: 0, you: 0, net: 0 };
+  const slug = s => s.toLowerCase().replace(/[^a-z]+/g, '-');
   let gi = 0, clip = null, t = 0, frame = -1, dur = 0, playing = !reduce, last = null, shown = -2, token = 0, means = [];
 
   const probRows = Array.from({length: 4}, () => {
@@ -243,7 +298,15 @@
     const done = Math.min(N, Math.floor(t / WIN + 1e-6));
     if (done === shown) return;
     shown = done;
+    [...$('blocks').children].forEach((b, k) => {
+      b.className = k < done ? (top1(means[k]) === g.label ? 'ok' : 'no') : '';
+    });
     const v = $('verdict');
+    if (asking) {
+      $('guess').textContent = 'What gesture is this?';
+      v.className = 'verdict'; v.textContent = 'Watch the clip, then pick your answer above.';
+      return;
+    }
     if (!done) {
       $('guess').textContent = 'Watching';
       v.className = 'verdict'; v.textContent = 'The first guess comes after half a second.';
@@ -258,6 +321,11 @@
     v.className = 'verdict ' + (right ? 'ok' : 'no');
     v.textContent = right ? 'Correct' : 'Wrong so far. This is ' + g.name.toLowerCase() + '.';
     if (!right && done === N) v.textContent = 'Wrong. This was ' + g.name.toLowerCase() + '.';
+    if (quiz && answered !== null) {
+      v.className = 'verdict ' + (answered === g.label ? 'ok' : 'no');
+      v.textContent = (answered === g.label ? 'You got it. ' : 'You said ' + D.gestures[answered].name.toLowerCase() + ', it was ' + g.name.toLowerCase() + '. ') +
+        (top1(means[N - 1]) === g.label ? 'The network got it too.' : 'The network missed it.');
+    }
     probRows.forEach((r, k) => {
       const [x, i] = order[k];
       r.name.textContent = D.gestures[i].name; r.pct.textContent = Math.round(x * 100) + '%';
@@ -269,6 +337,37 @@
     $('sTime').textContent = w.event_ms.toFixed(0) + ' ms';
     $('sTimeL').textContent = 'compute time (dense: ' + w.dense_ms.toFixed(0) + ' ms)';
     $('sOps').textContent = fmt(w.dense_macs / Math.max(w.sops, 1)) + 'x';
+  }
+
+  function top1(p) { return p.indexOf(Math.max(...p)); }
+
+  function chips() {
+    [...$('chips').children].forEach((b, k) => {
+      b.setAttribute('aria-pressed', quiz ? k === answered : k === gi);
+      b.disabled = quiz && !asking;
+    });
+    document.body.classList.toggle('quiz', quiz);
+    document.body.classList.toggle('asking', asking);
+    $('pickLabel').textContent = quiz ? (asking ? 'What do you think it is?' : 'Your answer') : 'Pick a gesture';
+    $('quiz').textContent = quiz ? 'End quiz' : 'Quiz me';
+    $('next').hidden = asking;
+    $('score').textContent = score.n ? 'You: ' + score.you + ' of ' + score.n + '. Network: ' + score.net + ' of ' + score.n + '.' : '';
+  }
+
+  function ask() {
+    let i;
+    do { i = Math.floor(Math.random() * D.gestures.length); } while (i === gi);
+    asking = true; answered = null;
+    select(i);
+  }
+
+  function pick(i) {
+    if (!quiz) return select(i);
+    if (!asking || !clip) return;
+    const g = D.gestures[gi];
+    asking = false; answered = i;
+    score.n++; score.you += i === g.label; score.net += top1(means[means.length - 1]) === g.label;
+    playing = false; chips(); seek(dur);
   }
 
   function tick(now) {
@@ -288,8 +387,8 @@
 
   async function select(i) {
     const mine = ++token;
-    gi = i; clip = null;
-    [...$('chips').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    gi = i; clip = null; chips();
+    if (!quiz) history.replaceState(null, '', '#' + slug(D.gestures[i].name));
     $('msg').style.display = 'none';
     let raw;
     try { raw = await loadClip(i); }
@@ -299,13 +398,19 @@
     means = g.windows.map((w, k) => w.probs.map((x, c) => (sum[c] += x) / (k + 1)));
     dur = g.windows.length * WIN;
     clip = decode(raw);
+    $('blocks').replaceChildren(...g.windows.map((w, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-label', 'Jump to ' + ((k + 1) * WIN).toFixed(1) + ' seconds');
+      b.onclick = () => { playing = false; seek((k + 1) * WIN); };
+      return b;
+    }));
     playing = !reduce;
-    seek(reduce ? dur : 0);
+    seek(reduce && !asking ? dur : 0);
   }
 
   D.gestures.forEach((g, i) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = g.name; b.onclick = () => select(i);
+    b.type = 'button'; b.textContent = g.name; b.onclick = () => pick(i);
     $('chips').appendChild(b);
   });
   $('play').onclick = () => {
@@ -313,6 +418,30 @@
     if (!playing && t >= dur) seek(0);
     playing = !playing; update();
   };
+  $('quiz').onclick = () => {
+    quiz = !quiz; score = { n: 0, you: 0, net: 0 };
+    if (quiz) ask(); else { asking = false; answered = null; select(gi); }
+  };
+  $('next').onclick = ask;
+  document.addEventListener('keydown', e => {
+    if (!clip || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('button, input, select, a')) return;
+    if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+    else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { playing = false; seek(t + (e.code === 'ArrowRight' ? WIN : -WIN)); }
+  });
+
+  const root = document.documentElement;
+  const paintTheme = () => {
+    const dark = root.dataset.theme === 'dark';
+    $('theme').textContent = dark ? 'Light theme' : 'Dark theme';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#131820' : '#DDE2E9';
+  };
+  $('theme').onclick = () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    paintTheme();
+  };
+  paintTheme();
+
   $('scrub').oninput = e => { if (!clip) return; playing = false; seek(e.target.value / 1000 * dur); };
 
   const R = D.results, S = D.streaming;
@@ -337,7 +466,8 @@
     '<p>The original hackathon version did not do this: its network never spiked and STDP never updated a weight. These results come from the corrected code.</p>';
   $('foot').textContent = 'Recorded ' + D.recorded.when.split(' ')[0] + ' with PyTorch ' + D.recorded.torch + ' on one CPU thread. Data: IBM DVSGesture.';
 
-  select(1);
+  const linked = D.gestures.findIndex(g => '#' + slug(g.name) === location.hash);
+  select(linked < 0 ? 1 : linked);
   requestAnimationFrame(tick);
 })();
 </script>
