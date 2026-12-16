@@ -19,24 +19,29 @@ a.ghost { display:inline-flex; align-items:center; text-decoration:none; }
 /* Buttons: color floods out from where the cursor enters (ui.js sets --x, --y, --size), and a click sends a ripple. */
 .ghost, .solid, .chips button, .transport button {
   position:relative; isolation:isolate; overflow:hidden;
-  transition:transform .18s var(--ease-out), color .25s ease, border-color .25s ease !important;
+  transition:transform .18s var(--ease-out), color .35s ease, border-color .35s ease !important;
 }
 .ghost::after, .solid::after, .chips button::after, .transport button::after {
   content:""; position:absolute; z-index:-1; border-radius:50%; pointer-events:none;
-  left:var(--x, 50%); top:var(--y, 50%); width:var(--size, 600px); height:var(--size, 600px);
+  left:var(--x, 50%); top:var(--y, 50%); width:var(--size, 900px); height:var(--size, 900px);
+  -webkit-mask-image:radial-gradient(closest-side, #000 66%, transparent);
+  mask-image:radial-gradient(closest-side, #000 66%, transparent);
   background:linear-gradient(100deg, var(--g1), var(--g2));
-  transform:translate(-50%, -50%) scale(.001); transition:transform .5s var(--ease-out);
+  opacity:0; transform:translate(-50%, -50%) scale(.05);
+  transition:transform .7s var(--ease-out), opacity .45s ease;
 }
 .chips button[aria-pressed="true"], .transport button, .solid {
   border-color:transparent !important; color:#fff !important;
 }
+/* Selected is the same circle, just fully grown, so clicking never changes its shape mid-animation. */
+.chips button[aria-pressed="true"] { background:transparent !important; }
 .chips button[aria-pressed="true"]::after, .transport button::after, .solid::after {
-  inset:-1px; width:auto; height:auto; border-radius:inherit; transform:none;
+  opacity:1; transform:translate(-50%, -50%) scale(1);
 }
 
 @media (hover:hover) and (pointer:fine) {
   .ghost:hover:not(:disabled), .chips button:hover:not(:disabled) { color:#fff; border-color:transparent; }
-  .ghost:hover:not(:disabled)::after, .chips button:hover:not(:disabled)::after { transform:translate(-50%, -50%) scale(1); }
+  .ghost:hover:not(:disabled)::after, .chips button:hover:not(:disabled)::after { opacity:1; transform:translate(-50%, -50%) scale(1); }
   .ghost:hover:not(:disabled), .solid:hover:not(:disabled),
   .chips button:hover:not(:disabled), .transport button:hover {
     transform:scale(1.06);

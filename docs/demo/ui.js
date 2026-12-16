@@ -39,7 +39,7 @@
       const r = b.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
       b.style.setProperty('--x', (e.clientX - r.left) * w / r.width + 'px');
       b.style.setProperty('--y', (e.clientY - r.top) * h / r.height + 'px');
-      b.style.setProperty('--size', Math.hypot(w, h) * 2.1 + 'px');
+      b.style.setProperty('--size', Math.hypot(w, h) * 3.1 + 'px');
     });
 
     // Click: a ripple from the point that was pressed.
