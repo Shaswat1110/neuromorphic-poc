@@ -63,7 +63,8 @@ Measuring the original hackathon code turned up problems that mattered more than
 * **SNN core** (`snn_core.py`): one hidden layer of 256 leaky integrate-and-fire neurons (2x128x128 inputs) and an 11-neuron output layer, with optional lateral inhibition on the hidden layer.
 * **STDP** (`stdp_learning.py`, `bench/sparse_snn.py`): unsupervised, soft-bounded STDP on the first layer; the sparse implementation is numerically checked against SpikingJelly's reference rule.
 * **Event-driven path** (`bench/sparse_snn.py`): the input current is the sum of the weight rows of the pixels that fired, so the work scales with the number of events instead of the number of pixels.
-* **Server and dashboard** (`server.py`, `index.html`): FastAPI + WebSocket telemetry; the dashboard shows the spike count and, for each 500 ms window, the input events, pixel sparsity, compute time and operation counts. `SNN_PATH=event` (default) runs the event-driven path, `SNN_PATH=dense` the original dense one.
+* **Gesture recognition** (`bench/gesture.py`, `bench/train_readout.py`): a logistic regression reads the hidden spikes of each 500 ms window, and the prediction is the average over the windows seen so far. On the 231 clips from fold 0's five held-out users it is 57% accurate after 0.5 s, 68% after 1 s and 75% on the whole clip (`results/streaming_readout.json`). This is a simpler, streaming read-out than the whole-clip one behind the accuracy table.
+* **Server and dashboard** (`server.py`, `index.html`): FastAPI + WebSocket. The server plays clips from held-out users at real-time speed and the dashboard shows the camera events, the gesture prediction and the measured compute per window. `SNN_PATH=event` (default) runs the event-driven path, `SNN_PATH=dense` the dense one.
 * **Remote state** (optional): a Supabase row (`snn_state.learning_active`) can toggle STDP remotely. Without Supabase the state is kept in memory.
 
 ![Dashboard](docs/dashboard.png)
@@ -72,7 +73,7 @@ Measuring the original hackathon code turned up problems that mattered more than
 
 **[Open the demo](https://shaswat1110.github.io/neuromorphic-poc/demo/)**
 
-`docs/demo/index.html` is a static page that replays **real recorded telemetry** (spikes, input events, sparsity, dense-versus-event-driven compute time and operation counts per 500 ms window) for one held-out-user clip per gesture, together with the accuracy and efficiency tables from `results/results.json`. It is a replay of recorded measurements, not a live system, and contains no random or simulated values. Open it locally by double-clicking the file. Re-record it with `python -m bench.record_demo`.
+`docs/demo/` is a static page that plays back **real recorded runs**: the event-camera stream, the network's gesture prediction as it forms, and the measured spikes and compute time, for one held-out-user clip per gesture (including any it gets wrong). It is a replay, not a live system. To open it locally, run `python -m http.server --directory docs` and visit `/demo/`.
 
 ## Run locally
 
@@ -86,9 +87,9 @@ python download.py          # downloads the DVSGesture training set (about 14 GB
 python -m uvicorn server:app --reload
 ```
 
-Open <http://127.0.0.1:8000>, then click **Enable STDP** to turn on learning and lateral inhibition.
+Open <http://127.0.0.1:8000>. The trained weights and classifier are in `models/`. **Turn on STDP learning** runs online STDP on a copy of the network; predictions pause until you turn it off.
 
-Environment variables (all optional): `SNN_DEVICE` (`cpu` default, `cuda` if your PyTorch build supports your GPU), `SNN_PATH` (`event` or `dense`), `SNN_INIT_GAIN` (default 6.1), `SNN_STDP_LR` (default 0.1), `SUPABASE_URL` / `SUPABASE_KEY`.
+Environment variables (all optional): `SNN_DEVICE` (`cpu` default, `cuda` if your PyTorch build supports your GPU), `SNN_PATH` (`event` or `dense`), `SNN_STDP_LR` (default 0.1), `SUPABASE_URL` / `SUPABASE_KEY`.
 
 Docker: `docker build -t neuromorphic-snn . && docker run -p 8000:8000 neuromorphic-snn` (CPU-only image; the dataset must be present in the image or mounted).
 
@@ -102,7 +103,8 @@ python -m bench.pilot_lr                # pick the STDP learning rate on validat
 python -m bench.run_eval --k 5 --seeds 0 1 2
 python -m bench.efficiency              # run on an otherwise idle machine
 python -m bench.report --update-readme
-python -m bench.record_demo            # re-record docs/demo/data.js (idle machine)
+python -m bench.train_readout           # fit the streaming gesture classifier
+python -m bench.record_demo             # re-record docs/demo/data.js (idle machine)
 ```
 
 ## Limitations

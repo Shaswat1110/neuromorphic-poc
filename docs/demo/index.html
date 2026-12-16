@@ -3,204 +3,342 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Neuromorphic SNN: replay of recorded telemetry</title>
+<title>Gesture recognition with a spiking neural network</title>
+<meta name="description" content="Watch what an event camera sees and how a spiking neural network recognises the gesture. A replay of real recorded runs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b1020; --panel:#111a2e; --line:rgba(255,255,255,.08); --text:#e5e7eb; --muted:#94a3b8;
-          --cyan:#22d3ee; --green:#4ade80; --purple:#a78bfa; --amber:#fbbf24; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:radial-gradient(1200px 600px at 20% -10%, #17224a 0%, var(--bg) 60%); color:var(--text);
-         font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { text-align:center; padding:2rem 1rem 1rem; }
-  h1 { margin:0; font-size:2rem; background:linear-gradient(90deg,#22d3ee,#818cf8); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  header p { color:var(--muted); margin:.4rem 0 0; }
-  .banner { max-width:1100px; margin:.5rem auto 1rem; padding:.7rem 1rem; border:1px solid rgba(251,191,36,.5); background:rgba(251,191,36,.08);
-            border-radius:10px; color:#fde68a; font-size:.9rem; }
-  .wrap { max-width:1100px; margin:0 auto; padding:0 1rem 3rem; display:grid; gap:1rem; }
-  .grid { display:grid; grid-template-columns: 2fr 1fr; gap:1rem; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:1rem 1.1rem; }
-  .panel h2 { margin:0 0 .6rem; font-size:.95rem; color:var(--muted); font-weight:600; letter-spacing:.02em; }
-  .controls { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
-  select, button { background:#0e1730; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:.45rem .8rem; font:inherit; cursor:pointer; }
-  button:hover, select:hover { border-color:var(--cyan); }
-  canvas { width:100%; height:240px; display:block; }
-  .stat { text-align:center; padding:.9rem 1rem; }
-  .stat .v { font-size:2.2rem; font-weight:800; color:var(--cyan); line-height:1.1; }
-  .stat .l { color:var(--muted); font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; }
-  .kv { font-size:.88rem; color:var(--muted); line-height:1.8; text-align:left; }
-  .kv b { color:var(--text); }
-  .bars .row { display:grid; grid-template-columns: 7.5rem 1fr 8rem; gap:.6rem; align-items:center; font-size:.85rem; margin:.35rem 0; }
-  .bars .track { background:#0a1226; border-radius:6px; height:16px; overflow:hidden; }
-  .bars .fill { height:100%; border-radius:6px; transition:width .25s; }
-  table { width:100%; border-collapse:collapse; font-size:.88rem; }
-  th, td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid var(--line); }
-  th { color:var(--muted); font-weight:600; }
-  ul.cav { margin:.2rem 0 0; padding-left:1.1rem; color:var(--muted); font-size:.88rem; }
-  .tag { display:inline-block; font-size:.7rem; padding:.05rem .45rem; border-radius:999px; border:1px solid var(--line); color:var(--muted); margin-left:.4rem; vertical-align:middle; }
-  a { color:var(--cyan); }
-  footer { text-align:center; color:var(--muted); font-size:.8rem; padding-bottom:2rem; }
+  :root {
+    --paper:#E8ECF1; --ink:#0E1621; --muted:#526071; --rule:#C9D1DC;
+    --sensor:#05070B; --on:#FFB224; --off:#3D7BFF; --right:#0E7352; --wrong:#B3302A;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font:400 16px/1.55 Archivo, "Segoe UI", system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+  .page { max-width:1160px; margin:0 auto; padding:0 24px; }
+  a { color:inherit; }
+  :focus-visible { outline:2px solid var(--off); outline-offset:3px; }
+
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:20px 0; font-size:14px; color:var(--muted); }
+  h1 { font-size:clamp(38px, 6.4vw, 76px); line-height:.98; letter-spacing:-.015em; margin:20px 0 14px;
+       font-weight:600; font-stretch:118%; max-width:15ch; text-wrap:balance; }
+  .lede { max-width:62ch; margin:0 0 32px; color:var(--muted); font-size:18px; }
+
+  .stage { display:grid; grid-template-columns:minmax(0, 560px) minmax(0, 1fr); gap:40px; align-items:start; }
+  .sensor { position:relative; aspect-ratio:1; background:var(--sensor); border-radius:6px; overflow:hidden; }
+  .sensor canvas { width:100%; height:100%; display:block; image-rendering:pixelated; }
+  .sensor .clock { position:absolute; left:14px; top:11px; color:#8E9BAE; font-size:13px; }
+  .sensor .key { position:absolute; right:14px; top:11px; display:flex; gap:14px; color:#8E9BAE; font-size:12px; }
+  .sensor .key i { display:inline-block; width:8px; height:8px; margin-right:6px; }
+  .sensor .msg { position:absolute; inset:0; display:none; place-items:center; color:#8E9BAE; padding:24px; text-align:center; }
+
+  .transport { display:flex; align-items:center; gap:12px; margin-top:12px; }
+  .transport button, .transport select { font:inherit; font-size:14px; color:var(--ink); background:transparent;
+    border:1px solid var(--ink); border-radius:999px; height:38px; cursor:pointer; }
+  .transport button { width:88px; background:var(--ink); color:var(--paper); }
+  .transport select { padding:0 10px; }
+  .scrub { flex:1; min-width:0; accent-color:var(--ink); height:38px; margin:0; cursor:pointer; }
+
+  .read h2 { font-size:15px; font-weight:400; color:var(--muted); margin:6px 0 4px; }
+  .guess { font-size:clamp(28px, 3.3vw, 42px); line-height:1.05; font-weight:600; font-stretch:112%; min-height:2.1em; text-wrap:balance; }
+  .verdict { min-height:24px; margin:6px 0 22px; font-weight:500; color:var(--muted); }
+  .verdict.ok { color:var(--right); } .verdict.no { color:var(--wrong); }
+  .probs { display:grid; gap:11px; }
+  .prob .l { display:flex; justify-content:space-between; gap:12px; font-size:14px; margin-bottom:5px; }
+  .prob .t { height:6px; background:var(--rule); border-radius:3px; overflow:hidden; }
+  .prob .f { height:100%; background:var(--ink); transform-origin:left; transform:scaleX(0); transition:transform .35s ease; }
+  .prob:first-child .f { background:var(--off); }
+
+  .now { display:grid; grid-template-columns:1fr 1fr; margin-top:28px; border-top:1px solid var(--rule); }
+  .now div { padding:14px 0 2px; }
+  .now b { display:block; font-size:25px; font-weight:550; font-stretch:105%; line-height:1.15; }
+  .now span { font-size:13px; color:var(--muted); }
+
+  .pick { margin:30px 0 0; }
+  .pick p { margin:0 0 10px; color:var(--muted); font-size:14px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips button { font:inherit; font-size:14px; padding:8px 14px; border-radius:999px; border:1px solid var(--rule);
+    background:transparent; color:var(--ink); cursor:pointer; transition:background .15s, border-color .15s, color .15s; }
+  .chips button:hover { border-color:var(--ink); }
+  .chips button[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:var(--paper); }
+
+  section.block { display:grid; grid-template-columns:260px minmax(0, 1fr); gap:40px; padding:64px 0; border-top:1px solid var(--rule); }
+  section.block:first-of-type { margin-top:72px; }
+  section.block h3 { margin:0; font-size:25px; line-height:1.15; font-weight:600; font-stretch:112%; }
+  .prose { max-width:66ch; } .prose p { margin:0 0 14px; } .prose p:last-child { margin:0; }
+  .steps { margin:0; padding-left:1.2em; max-width:66ch; display:grid; gap:14px; }
+  .steps b { font-weight:600; }
+
+  .bars { display:grid; gap:18px; }
+  .bar .l { display:flex; justify-content:space-between; gap:16px; margin-bottom:6px; font-size:15px; }
+  .bar .t { height:12px; background:rgba(14,22,33,.06); border-radius:2px; overflow:hidden; }
+  .bar .f { height:100%; background:#8794A6; }
+  .bar.hi .f { background:var(--off); } .bar.hi .l { font-weight:600; }
+  .note { font-size:14px; color:var(--muted); margin:18px 0 0; max-width:70ch; }
+  .sub { font-size:15px; font-weight:600; margin:34px 0 14px; } .sub:first-child { margin-top:0; }
+
+  footer { padding:28px 0 48px; border-top:1px solid var(--rule); font-size:14px; color:var(--muted); }
+
+  @media (max-width:900px) {
+    .stage { grid-template-columns:minmax(0, 1fr); gap:28px; }
+    .sensor, .transport { max-width:560px; }
+    section.block { grid-template-columns:minmax(0, 1fr); gap:22px; padding:48px 0; }
+  }
+  @media (max-width:480px) { .page { padding:0 16px; } .sensor .key { display:none; } .transport { gap:8px; } .transport button { width:76px; } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Neuromorphic Pipeline Telemetry</h1>
-  <p>Replay of recorded measurements <span class="tag">not live</span></p>
-</header>
-
-<div class="banner" id="banner">Loading recorded data…</div>
-
-<div class="wrap">
-  <div class="panel">
-    <div class="controls">
-      <label for="gesture" style="color:var(--muted)">Recorded clip:</label>
-      <select id="gesture"></select>
-      <button id="play">Pause</button>
-      <button id="restart">Restart</button>
-      <label for="speed" style="color:var(--muted)">Speed:</label>
-      <select id="speed"><option value="1">1x (500 ms per window)</option><option value="4" selected>4x</option><option value="12">12x</option></select>
-      <span id="clipinfo" style="color:var(--muted); font-size:.85rem"></span>
-    </div>
+<div class="page">
+  <div class="top">
+    <span>Team Pravak, NeuroNex hackathon</span>
+    <a href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
   </div>
 
-  <div class="grid">
-    <div class="panel">
-      <h2>Hidden-layer spikes per 500 ms window</h2>
-      <canvas id="cSpikes" width="900" height="240"></canvas>
-      <h2 style="margin-top:1rem">Compute time per window (ms), same input, same machine</h2>
-      <canvas id="cTime" width="900" height="240"></canvas>
-      <div style="font-size:.8rem;color:var(--muted);margin-top:.3rem"><span style="color:var(--amber)">&#9632;</span> dense reference path &nbsp; <span style="color:var(--green)">&#9632;</span> event-driven path</div>
-    </div>
-    <div style="display:grid; gap:1rem; align-content:start">
-      <div class="panel stat"><div class="v" id="vSpikes">-</div><div class="l">spikes this window</div></div>
-      <div class="panel"><h2>This window (recorded)</h2>
-        <div class="kv">
-          Window: <b id="kWin">-</b><br>
-          Input events: <b id="kEv">-</b><br>
-          Active pixels: <b id="kSp">-</b> of 32,768<br>
-          Event-driven: <b id="kE">-</b> ms &nbsp; Dense: <b id="kD">-</b> ms<br>
-          <span id="kSilent" style="display:none;color:var(--purple)">Silent window: no spikes (a real zero).</span>
-        </div>
+  <header>
+    <h1>This network only sees things move</h1>
+    <p class="lede">An event camera reports only the pixels that change. A small spiking neural network watches those changes and names the gesture. Below is a replay of real runs on a person it never trained on.</p>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="sensor">
+        <canvas id="view" width="128" height="128" role="img" aria-label="Event camera recording of the selected gesture"></canvas>
+        <div class="clock" id="clock"></div>
+        <div class="key"><span><i style="background:var(--on)"></i>got brighter</span><span><i style="background:var(--off)"></i>got darker</span></div>
+        <div class="msg" id="msg"></div>
       </div>
-      <div class="panel bars"><h2>Operations this window</h2>
-        <div class="row"><span>Dense MACs</span><div class="track"><div class="fill" id="bD" style="background:var(--amber)"></div></div><b id="nD" style="text-align:right">-</b></div>
-        <div class="row"><span>Event-driven</span><div class="track"><div class="fill" id="bE" style="background:var(--green)"></div></div><b id="nE" style="text-align:right">-</b></div>
-        <div style="font-size:.78rem;color:var(--muted)">Log scale. <span id="ratio"></span></div>
+      <div class="transport">
+        <button id="play" type="button">Play</button>
+        <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in recording">
+        <select id="speed" aria-label="Playback speed">
+          <option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="read">
+      <h2>The network's guess</h2>
+      <div class="guess" id="guess"></div>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+      <div class="probs" id="probs"></div>
+      <div class="now">
+        <div><b id="sEvents">-</b><span>events in this half second</span></div>
+        <div><b id="sSpikes">-</b><span>neuron spikes</span></div>
+        <div><b id="sTime">-</b><span id="sTimeL">compute time</span></div>
+        <div><b id="sOps">-</b><span>fewer operations than dense</span></div>
       </div>
     </div>
   </div>
 
-  <div class="grid">
-    <div class="panel"><h2>Accuracy on users never seen in training</h2><div id="acc"></div></div>
-    <div class="panel"><h2>Efficiency summary (measured)</h2><div id="eff"></div></div>
+  <div class="pick">
+    <p>Try another gesture</p>
+    <div class="chips" id="chips"></div>
   </div>
 
-  <div class="panel"><h2>What this is, and what it is not</h2>
-    <ul class="cav" id="cav"></ul>
-  </div>
+  <section class="block">
+    <h3>How it works</h3>
+    <ol class="steps">
+      <li><b>The camera sends changes.</b> Typically about 1% of pixels have anything to report, so most of the image is never processed.</li>
+      <li><b>256 spiking neurons react.</b> Only the pixels that fired add to a neuron's charge. When the charge crosses a threshold, the neuron spikes. Their connections were learned without labels, using spike-timing-dependent plasticity (STDP).</li>
+      <li><b>A linear classifier reads the spikes.</b> Every half second it scores the 11 gestures. The guess is the average of the scores so far, so it firms up as the clip plays.</li>
+    </ol>
+  </section>
+
+  <section class="block">
+    <h3>How well it does</h3>
+    <div>
+      <div class="sub">Accuracy on people it never saw, whole clip</div>
+      <div class="bars" id="acc"></div>
+      <p class="note" id="accNote"></p>
+      <div class="sub">Time to process half a second of video, one CPU thread</div>
+      <div class="bars" id="eff"></div>
+      <p class="note" id="effNote"></p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h3>What this is not</h3>
+    <div class="prose" id="limits"></div>
+  </section>
+
+  <footer id="foot"></footer>
 </div>
-<footer>Part of <a href="https://github.com/Shaswat1110/neuromorphic-poc">Shaswat1110/neuromorphic-poc</a> (Team Pravak, NeuroNex hackathon). Static page; no server, no random data.</footer>
 
+<script>window.CLIPS = {};</script>
 <script src="data.js"></script>
 <script>
-(function () {
+(() => {
+  const $ = id => document.getElementById(id);
   const D = window.DEMO;
-  const $ = (id) => document.getElementById(id);
-  if (!D) { $('banner').textContent = 'data.js is missing: nothing to replay.'; return; }
-  const rec = D.recorded, fmt = (n) => Number(n).toLocaleString();
-  $('banner').innerHTML = '<b>Replay of recorded data, not a live system.</b> Measured ' + rec.when + ' on ' + rec.os + ' (CPU, ' + rec.threads +
-    ' thread, PyTorch ' + rec.torch + '). Real DVSGesture clips from users held out of training; weights: ' + rec.weights + '. Nothing here is simulated or random.';
+  if (!D) { $('msg').textContent = 'The recording could not be loaded. Reload the page to try again.'; $('msg').style.display = 'grid'; return; }
 
-  const sel = $('gesture');
-  D.gestures.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = g.label + ': ' + g.name + '  (user ' + g.user + ')'; sel.appendChild(o); });
+  const FRAME = 0.03, WIN = 0.5;
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ctx = $('view').getContext('2d');
+  const img = ctx.createImageData(128, 128);
+  const glow = new Float32Array(16384), pol = new Uint8Array(16384);
+  const ON = [255, 178, 36], OFF = [61, 123, 255], BG = [5, 7, 11];
 
-  let gi = 0, wi = 0, playing = true, timer = null;
+  let gi = 0, clip = null, t = 0, frame = -1, dur = 0, playing = !reduce, last = null, shown = -2, token = 0, means = [];
 
-  function drawSeries(canvas, series, upto, opts) {
-    const ctx = canvas.getContext('2d'), W = canvas.width, Hh = canvas.height, pad = { l: 46, r: 10, t: 10, b: 24 };
-    ctx.clearRect(0, 0, W, Hh);
-    const n = series[0].data.length;
-    let max = opts.max || Math.max(1, ...series.flatMap(s => s.data)) * 1.1;
-    const x = (i) => pad.l + (W - pad.l - pad.r) * (n <= 1 ? 0 : i / (n - 1));
-    const y = (v) => Hh - pad.b - (Hh - pad.t - pad.b) * (v / max);
-    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.fillStyle = '#94a3b8'; ctx.font = '12px system-ui'; ctx.lineWidth = 1;
-    for (let k = 0; k <= 4; k++) { const v = max * k / 4, yy = y(v); ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke(); ctx.fillText(Math.round(v), 6, yy + 4); }
-    ctx.fillText('window', W - 52, Hh - 6); ctx.fillText('0', pad.l - 2, Hh - 6);
-    series.forEach(s => {
-      ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.beginPath();
-      for (let i = 0; i <= upto && i < n; i++) { const px = x(i), py = y(s.data[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-      ctx.stroke();
-      if (s.fill && upto >= 0) { ctx.lineTo(x(Math.min(upto, n - 1)), y(0)); ctx.lineTo(x(0), y(0)); ctx.closePath(); ctx.fillStyle = s.fill; ctx.fill(); }
+  const probRows = Array.from({length: 4}, () => {
+    const el = document.createElement('div');
+    el.className = 'prob';
+    el.innerHTML = '<div class="l"><span></span><span></span></div><div class="t"><div class="f"></div></div>';
+    $('probs').appendChild(el);
+    return { name: el.querySelectorAll('span')[0], pct: el.querySelectorAll('span')[1], fill: el.querySelector('.f') };
+  });
+
+  function decode(c) {
+    const s = atob(c.data), bytes = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+    const px = new Uint16Array(bytes.buffer), off = [0];
+    for (const n of c.sizes) off.push(off[off.length - 1] + n);
+    return { px, off, n: c.sizes.length };
+  }
+
+  function loadClip(i) {
+    if (window.CLIPS[i]) return Promise.resolve(window.CLIPS[i]);
+    return new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = 'clips/' + i + '.js';
+      s.onload = () => ok(window.CLIPS[i]);
+      s.onerror = () => { s.remove(); fail(); };
+      document.head.appendChild(s);
     });
-    if (upto >= 0) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x(upto), pad.t); ctx.lineTo(x(upto), Hh - pad.b); ctx.stroke(); ctx.setLineDash([]); }
   }
 
-  function render() {
-    const g = D.gestures[gi], w = g.windows[wi], N = g.windows.length;
-    $('clipinfo').textContent = g.name + ' · ' + N + ' windows (' + (N * 0.5).toFixed(1) + ' s) · window ' + (wi + 1) + '/' + N;
-    drawSeries($('cSpikes'), [{ data: g.windows.map(x => x.spikes), color: '#22d3ee', fill: 'rgba(34,211,238,.18)' }], wi, {});
-    drawSeries($('cTime'), [{ data: g.windows.map(x => x.dense_ms), color: '#fbbf24' }, { data: g.windows.map(x => x.event_ms), color: '#4ade80' }], wi, {});
-    $('vSpikes').textContent = fmt(w.spikes);
-    $('kWin').textContent = ((wi) * 0.5).toFixed(1) + ' to ' + ((wi + 1) * 0.5).toFixed(1) + ' s';
-    $('kEv').textContent = fmt(w.events);
-    $('kSp').textContent = (w.sparsity * 100).toFixed(2) + '%';
-    $('kE').textContent = w.event_ms.toFixed(1); $('kD').textContent = w.dense_ms.toFixed(1);
-    $('kSilent').style.display = w.spikes === 0 ? 'block' : 'none';
-    $('nD').textContent = (w.dense_macs / 1e6).toFixed(0) + ' M'; $('nE').textContent = (w.sops / 1e6).toFixed(2) + ' M';
-    const lg = (v) => Math.log10(Math.max(v, 1)), top = lg(w.dense_macs);
-    $('bD').style.width = '100%'; $('bE').style.width = Math.max(2, 100 * lg(w.sops) / top) + '%';
-    $('ratio').textContent = (w.dense_macs / Math.max(w.sops, 1)).toFixed(0) + 'x fewer operations in this window (event-driven accumulates only; dense multiply-accumulates).';
+  function addFrame(f) {
+    for (let k = clip.off[f], e = clip.off[f + 1]; k < e; k++) {
+      const v = clip.px[k], p = v & 0x3fff;
+      glow[p] = 1; pol[p] = v >> 15;
+    }
+  }
+  function decay(k) { for (let i = 0; i < 16384; i++) glow[i] *= k; }
+  function paint() {
+    const d = img.data;
+    for (let i = 0, j = 0; i < 16384; i++, j += 4) {
+      const a = glow[i], c = pol[i] ? ON : OFF;
+      d[j] = BG[0] + (c[0] - BG[0]) * a; d[j+1] = BG[1] + (c[1] - BG[1]) * a; d[j+2] = BG[2] + (c[2] - BG[2]) * a; d[j+3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
   }
 
-  function tick() {
-    const g = D.gestures[gi];
-    if (!playing) return;
-    wi++;
-    if (wi >= g.windows.length) { wi = g.windows.length - 1; playing = false; $('play').textContent = 'Replay'; render(); return; }
-    render();
+  function seek(to) {
+    t = Math.min(Math.max(to, 0), dur);
+    glow.fill(0);
+    const f = Math.min(clip.n - 1, Math.floor(t / FRAME));
+    for (let k = Math.max(0, f - 6); k <= f; k++) { decay(.55); addFrame(k); }
+    frame = f; shown = -2; paint(); update();
   }
-  function schedule() { clearInterval(timer); timer = setInterval(tick, 500 / Number($('speed').value)); }
 
-  sel.onchange = () => { gi = Number(sel.value); wi = 0; playing = true; $('play').textContent = 'Pause'; render(); };
-  $('speed').onchange = schedule;
-  $('restart').onclick = () => { wi = 0; playing = true; $('play').textContent = 'Pause'; render(); };
+  function update() {
+    const g = D.gestures[gi], N = g.windows.length;
+    $('clock').textContent = t.toFixed(1) + ' s / ' + dur.toFixed(1) + ' s';
+    if (document.activeElement !== $('scrub') || playing) $('scrub').value = dur ? t / dur * 1000 : 0;
+    $('play').textContent = playing ? 'Pause' : (t >= dur ? 'Replay' : 'Play');
+    const done = Math.min(N, Math.floor(t / WIN + 1e-6));
+    if (done === shown) return;
+    shown = done;
+    const v = $('verdict');
+    if (!done) {
+      $('guess').textContent = 'Watching';
+      v.className = 'verdict'; v.textContent = 'The first guess comes after half a second.';
+      probRows.forEach(r => { r.name.textContent = ' '; r.pct.textContent = ''; r.fill.style.transform = 'scaleX(0)'; });
+      ['sEvents', 'sSpikes', 'sTime', 'sOps'].forEach(id => $(id).textContent = '-');
+      $('sTimeL').textContent = 'compute time';
+      return;
+    }
+    const p = means[done - 1], order = p.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]);
+    const best = order[0][1], right = best === g.label;
+    $('guess').textContent = D.gestures[best].name;
+    v.className = 'verdict ' + (right ? 'ok' : 'no');
+    v.textContent = right ? 'Correct' : 'Wrong so far. This is ' + g.name.toLowerCase() + '.';
+    if (!right && done === N) v.textContent = 'Wrong. This was ' + g.name.toLowerCase() + '.';
+    probRows.forEach((r, k) => {
+      const [x, i] = order[k];
+      r.name.textContent = D.gestures[i].name; r.pct.textContent = Math.round(x * 100) + '%';
+      r.fill.style.transform = 'scaleX(' + x + ')';
+    });
+    const w = g.windows[done - 1];
+    $('sEvents').textContent = fmt(w.events);
+    $('sSpikes').textContent = fmt(w.spikes);
+    $('sTime').textContent = w.event_ms.toFixed(0) + ' ms';
+    $('sTimeL').textContent = 'compute time (dense: ' + w.dense_ms.toFixed(0) + ' ms)';
+    $('sOps').textContent = fmt(w.dense_macs / Math.max(w.sops, 1)) + 'x';
+  }
+
+  function tick(now) {
+    const dt = last === null ? 0 : Math.min((now - last) / 1000, .05);
+    last = now;
+    if (clip && playing) {
+      const step = dt * Number($('speed').value);
+      t = Math.min(dur, t + step);
+      decay(Math.exp(-step / .05));
+      const f = Math.min(clip.n - 1, Math.floor(t / FRAME));
+      while (frame < f) addFrame(++frame);
+      if (t >= dur) playing = false;
+      paint(); update();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  async function select(i) {
+    const mine = ++token;
+    gi = i; clip = null;
+    [...$('chips').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    $('msg').style.display = 'none';
+    let raw;
+    try { raw = await loadClip(i); }
+    catch { if (mine === token) { $('msg').textContent = 'This recording could not be loaded. Check your connection and pick it again.'; $('msg').style.display = 'grid'; } return; }
+    if (mine !== token) return;
+    const g = D.gestures[i], sum = new Array(11).fill(0);
+    means = g.windows.map((w, k) => w.probs.map((x, c) => (sum[c] += x) / (k + 1)));
+    dur = g.windows.length * WIN;
+    clip = decode(raw);
+    playing = !reduce;
+    seek(reduce ? dur : 0);
+  }
+
+  D.gestures.forEach((g, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = g.name; b.onclick = () => select(i);
+    $('chips').appendChild(b);
+  });
   $('play').onclick = () => {
-    if (!playing && wi >= D.gestures[gi].windows.length - 1) wi = 0;
-    playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; render();
+    if (!clip) return;
+    if (!playing && t >= dur) seek(0);
+    playing = !playing; update();
   };
+  $('scrub').oninput = e => { if (!clip) return; playing = false; seek(e.target.value / 1000 * dur); };
 
-  // ---- summary tables (all values come from results.json / the recording)
-  const R = D.results;
-  if (R && R.summary) {
-    const order = ['R', 'A', 'A_inh', 'B', 'C'];
-    let h = '<table><tr><th>Model</th><th>Full clip</th><th>First 500 ms</th></tr>';
-    order.forEach(k => { const s = R.summary[k]; if (s) h += '<tr><td>' + s.name + '</td><td>' + (s.acc_full_mean * 100).toFixed(1) + '% ± ' + (s.acc_full_std * 100).toFixed(1) +
-      '</td><td>' + (s.acc_first500_mean * 100).toFixed(1) + '% ± ' + (s.acc_first500_std * 100).toFixed(1) + '</td></tr>'; });
-    h += '</table><div style="color:var(--muted);font-size:.8rem;margin-top:.4rem">Chance = ' + (R.chance * 100).toFixed(0) + '%. Mean ± std across user-held-out folds (' +
-      R.summary.C.folds.length + ' folds; SNN rows also averaged over seeds ' + JSON.stringify(R.summary.C.seeds) + ').</div>';
-    $('acc').innerHTML = h;
-  } else { $('acc').textContent = 'Accuracy results were not available when this page was built.'; }
-  if (R && R.efficiency) {
-    const e = R.efficiency, o = e.ops_per_window, t1 = e.threads_1, en = e.energy_estimate_uJ_per_window;
-    $('eff').innerHTML = '<table>' +
-      '<tr><th></th><th>Dense</th><th>Event-driven</th></tr>' +
-      '<tr><td>Active pixels</td><td>100% read</td><td>' + (o.active_pixel_fraction_mean * 100).toFixed(2) + '%</td></tr>' +
-      '<tr><td>Operations / window</td><td>' + (o.dense_macs / 1e6).toFixed(0) + ' M MAC</td><td>' + (o.event_sops_mean / 1e6).toFixed(2) + ' M accumulate (' + o.op_reduction_x.toFixed(0) + 'x fewer)</td></tr>' +
-      '<tr><td>CPU time, 1 thread (median)</td><td>' + t1.dense_ms_median.toFixed(1) + ' ms</td><td>' + t1.event_ms_median.toFixed(1) + ' ms (' + t1.speedup_median.toFixed(1) + 'x)</td></tr>' +
-      '<tr><td>Energy estimate*</td><td>' + en.dense.toFixed(0) + ' µJ</td><td>' + en.event_driven.toFixed(1) + ' µJ</td></tr></table>' +
-      '<div style="color:var(--muted);font-size:.8rem;margin-top:.4rem">*From operation counts and 45 nm literature constants; excludes memory access; not measured on hardware. ' +
-      e.n_windows + ' random real windows.</div>';
-  } else { $('eff').textContent = 'Efficiency results were not available when this page was built.'; }
+  const R = D.results, S = D.streaming;
+  const bars = (el, rows) => { el.innerHTML = rows.map(r =>
+    `<div class="bar${r.hi ? ' hi' : ''}"><div class="l"><span>${r.name}</span><span>${r.text}</span></div><div class="t"><div class="f" style="width:${r.w}%"></div></div></div>`).join(''); };
+  const names = { R: 'Counting events, no neural network', A: 'Spiking network, untrained', B: 'Spiking network + STDP', C: 'Spiking network + STDP + lateral inhibition' };
+  bars($('acc'), ['R', 'A', 'B', 'C'].map(k => ({ name: names[k], hi: k === 'B',
+    text: (R.summary[k].acc_full_mean * 100).toFixed(1) + '%', w: R.summary[k].acc_full_mean * 100 })));
+  $('accNote').textContent = 'Five-fold cross-validation with people held out, 1,077 clips. Random guessing gets about 9%. ' +
+    'The replay above uses the STDP + lateral inhibition network with a simpler classifier that answers every half second. That version gets ' +
+    Math.round(S.full_clip_acc * 100) + '% on the ' + S.test_clips + ' clips from its held-out people.';
+  const e = R.efficiency.threads_1;
+  bars($('eff'), [
+    { name: 'Dense: every pixel, every step', text: e.dense_ms_median.toFixed(1) + ' ms', w: 100 },
+    { name: 'Event-driven: only pixels that changed', hi: true, text: e.event_ms_median.toFixed(1) + ' ms', w: 100 * e.event_ms_median / e.dense_ms_median }
+  ]);
+  $('effNote').textContent = 'Median of ' + R.efficiency.n_windows + ' real half-second windows on a laptop CPU. Both paths produced the same spikes. The event-driven path does ' +
+    Math.round(R.efficiency.ops_per_window.op_reduction_x) + 'x fewer synaptic operations.';
+  $('limits').innerHTML =
+    '<p>It is not running in your browser. The camera events, guesses and timings were recorded once on a laptop and this page plays them back. The clips are the first held-out clip of each gesture, all from the same person, including any the network gets wrong.</p>' +
+    '<p>It has not been tested on a live camera or on the official DVSGesture test set, and power use has not been measured on hardware.</p>' +
+    '<p>The original hackathon version did not do this: its network never spiked and STDP never updated a weight. These results come from the corrected code.</p>';
+  $('foot').textContent = 'Recorded ' + D.recorded.when.split(' ')[0] + ' with PyTorch ' + D.recorded.torch + ' on one CPU thread. Data: IBM DVSGesture.';
 
-  const cav = [
-    'This page replays measurements recorded once on the author\'s laptop. It does not run the network in your browser and nothing updates live.',
-    'Clips are from users that were held out of the network\'s unsupervised STDP training, but this particular clip selection (one per gesture class) is for illustration; the accuracy table is the proper evaluation.',
-    'Dense and event-driven paths received identical input and produced ' + (rec.dense_vs_event_spike_mismatches === 0 ? 'identical spikes (0 mismatches in ' + fmt(rec.hidden_spikes_compared) + ' hidden spikes)' : fmt(rec.dense_vs_event_spike_mismatches) + ' mismatching entries in ' + fmt(rec.hidden_spikes_compared) + ' hidden spikes') + '.',
-    'The original hackathon dashboard showed random numbers for silent windows, because its network never spiked and STDP never updated a weight. The numbers on this page come from the corrected code.',
-    'Timings depend on the machine and on event density; the energy figures are estimates, not hardware measurements.'
-  ];
-  $('cav').innerHTML = cav.map(c => '<li>' + c + '</li>').join('');
-
-  render(); schedule();
+  select(1);
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>

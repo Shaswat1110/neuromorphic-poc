@@ -1,355 +1,190 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SNN Neuromorphic Telemetry Dashboard</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        :root {
-            --bg-color: #0b0f19;
-            --panel-bg: rgba(20, 25, 40, 0.7);
-            --neon-blue: #00f3ff;
-            --neon-purple: #9d00ff;
-            --neon-green: #00ff66;
-            --text-main: #e2e8f0;
-            --text-muted: #94a3b8;
-        }
-
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Inter', -apple-system, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            overflow-x: hidden;
-            background: radial-gradient(circle at top, #1a1b3a, var(--bg-color));
-        }
-
-        header {
-            width: 100%;
-            padding: 2rem;
-            text-align: center;
-            box-sizing: border-box;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            background: rgba(0,0,0,0.2);
-            backdrop-filter: blur(10px);
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 2.5rem;
-            font-weight: 800;
-            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
-        }
-
-        .container {
-            width: 90%;
-            max-width: 1200px;
-            margin: 2rem auto;
-            display: grid;
-            grid-template-columns: 1fr 300px;
-            gap: 2rem;
-        }
-
-        .panel {
-            background: var(--panel-bg);
-            border-radius: 16px;
-            padding: 1.5rem;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255,255,255,0.05);
-            backdrop-filter: blur(12px);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .panel::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
-            opacity: 0.5;
-        }
-
-        .chart-container {
-            position: relative;
-            height: 400px;
-            width: 100%;
-        }
-
-        .controls {
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-        }
-
-        .status-card {
-            background: rgba(0,0,0,0.4);
-            border-radius: 12px;
-            padding: 1.5rem;
-            text-align: center;
-            border: 1px solid rgba(255,255,255,0.02);
-            transition: all 0.3s ease;
-        }
-
-        .status-value {
-            font-size: 3rem;
-            font-weight: 700;
-            color: var(--neon-blue);
-            margin: 0.5rem 0;
-            text-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
-        }
-
-        .status-label {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        button {
-            background: rgba(0, 0, 0, 0.5);
-            color: var(--text-main);
-            border: 1px solid var(--neon-purple);
-            padding: 1rem 2rem;
-            border-radius: 8px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        button:hover {
-            background: rgba(157, 0, 255, 0.2);
-            box-shadow: 0 0 20px rgba(157, 0, 255, 0.4);
-            transform: translateY(-2px);
-        }
-
-        button.active {
-            border-color: var(--neon-green);
-            background: rgba(0, 255, 102, 0.1);
-            box-shadow: 0 0 20px rgba(0, 255, 102, 0.3);
-            color: var(--neon-green);
-        }
-
-        .indicator {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background-color: var(--text-muted);
-            margin-right: 8px;
-            box-shadow: 0 0 10px transparent;
-            transition: all 0.3s ease;
-        }
-        
-        .indicator.on {
-            background-color: var(--neon-green);
-            box-shadow: 0 0 10px var(--neon-green);
-        }
-
-        /* Micro-animations */
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.05); opacity: 0.8; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        .pulse-active {
-            animation: pulse 2s infinite;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live gesture recognition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#E8ECF1; --ink:#0E1621; --muted:#526071; --rule:#C9D1DC;
+          --sensor:#05070B; --on:#FFB224; --off:#3D7BFF; --right:#0E7352; --wrong:#B3302A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font:400 16px/1.55 Archivo, "Segoe UI", system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+  .page { max-width:1160px; margin:0 auto; padding:0 24px 40px; }
+  :focus-visible { outline:2px solid var(--off); outline-offset:3px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; padding:26px 0 22px; }
+  h1 { font-size:clamp(28px, 3.6vw, 42px); line-height:1; margin:0; font-weight:600; font-stretch:118%; }
+  #conn { font-size:14px; color:var(--muted); }
+  .stage { display:grid; grid-template-columns:minmax(0, 560px) minmax(0, 1fr); gap:40px; align-items:start; }
+  .sensor { position:relative; aspect-ratio:1; background:var(--sensor); border-radius:6px; overflow:hidden; }
+  .sensor canvas { width:100%; height:100%; display:block; image-rendering:pixelated; }
+  .sensor .clock { position:absolute; left:14px; top:11px; color:#8E9BAE; font-size:13px; }
+  .sensor .key { position:absolute; right:14px; top:11px; display:flex; gap:14px; color:#8E9BAE; font-size:12px; }
+  .sensor .key i { display:inline-block; width:8px; height:8px; margin-right:6px; }
+  .sensor .msg { position:absolute; inset:0; display:grid; place-items:center; color:#8E9BAE; padding:24px; text-align:center; }
+  .read h2 { font-size:15px; font-weight:400; color:var(--muted); margin:6px 0 4px; }
+  .guess { font-size:clamp(28px, 3.3vw, 42px); line-height:1.05; font-weight:600; font-stretch:112%; min-height:2.1em; text-wrap:balance; }
+  .verdict { min-height:24px; margin:6px 0 22px; font-weight:500; color:var(--muted); }
+  .verdict.ok { color:var(--right); } .verdict.no { color:var(--wrong); }
+  .probs { display:grid; gap:11px; }
+  .prob .l { display:flex; justify-content:space-between; gap:12px; font-size:14px; margin-bottom:5px; }
+  .prob .t { height:6px; background:var(--rule); border-radius:3px; overflow:hidden; }
+  .prob .f { height:100%; background:var(--ink); transform-origin:left; transform:scaleX(0); transition:transform .35s ease; }
+  .prob:first-child .f { background:var(--off); }
+  .now { display:grid; grid-template-columns:1fr 1fr; margin-top:28px; border-top:1px solid var(--rule); }
+  .now div { padding:14px 0 2px; }
+  .now b { display:block; font-size:25px; font-weight:550; font-stretch:105%; line-height:1.15; }
+  .now span { font-size:13px; color:var(--muted); }
+  .learn { margin-top:28px; padding-top:20px; border-top:1px solid var(--rule); }
+  .learn button { font:inherit; font-size:14px; height:38px; padding:0 18px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--ink); background:var(--ink); color:var(--paper); }
+  .learn button[aria-pressed="true"] { background:transparent; color:var(--ink); }
+  .learn button:disabled { opacity:.5; cursor:default; }
+  .learn p { font-size:13px; color:var(--muted); margin:10px 0 0; max-width:52ch; }
+  @media (max-width:900px) { .stage { grid-template-columns:minmax(0, 1fr); gap:28px; } .sensor { max-width:560px; } }
+  @media (max-width:480px) { .page { padding:0 16px 32px; } .sensor .key { display:none; } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
 </head>
 <body>
-    <header>
-        <h1>Neuromorphic Pipeline Telemetry</h1>
-        <p style="color: var(--text-muted); margin-top: 0.5rem;">SNN Real-Time Simulation Dashboard (software-simulated)</p>
-    </header>
+<div class="page">
+  <header>
+    <h1>Live gesture recognition</h1>
+    <span id="conn">Connecting...</span>
+  </header>
 
-    <div class="container">
-        <div class="panel">
-            <h2 style="margin-top: 0; font-size: 1.2rem; color: var(--text-muted);">Spike Rate Density (60Hz Stream)</h2>
-            <div class="chart-container">
-                <canvas id="spikeChart"></canvas>
-            </div>
-        </div>
-
-        <div class="controls">
-            <div class="status-card pulse-active" id="rateCard">
-                <div class="status-label">Current Spike Rate</div>
-                <div class="status-value" id="currentRate">0</div>
-                <div class="status-label" style="font-size: 0.8rem; opacity: 0.7;">spikes / 500ms</div>
-            </div>
-
-            <div class="status-card">
-                <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
-                    <div class="indicator" id="learningIndicator"></div>
-                    <span class="status-label" style="margin:0;">STDP Learning Protocol</span>
-                </div>
-                <button id="toggleLearningBtn" onclick="toggleLearning()">Enable STDP</button>
-            </div>
-            
-            <div class="status-card" style="padding: 1rem; text-align: left;">
-                <div class="status-label" style="text-align: center;">Last 500 ms window (measured)</div>
-                <div style="font-size: 0.85rem; line-height: 1.7; margin-top: 0.5rem; color: var(--text-muted);">
-                    <div>Input events: <b id="mEvents">-</b> (<span id="mSparsity">-</span> of pixels active)</div>
-                    <div>Compute time: <b id="mCompute">-</b> ms on <span id="mDevice">-</span></div>
-                    <div>Event-driven ops: <b id="mSops">-</b> vs dense <b id="mDense">-</b> MACs</div>
-                    <div id="mSilent" style="color: var(--neon-purple, #a855f7); display: none;">Silent window: the network emitted no spikes (real value, not a fault).</div>
-                </div>
-            </div>
-
-            <div class="status-card" style="padding: 1rem;">
-                <div class="status-label">Connection Status</div>
-                <div id="wsStatus" style="color: var(--neon-green); margin-top: 0.5rem; font-weight: bold;">Connected</div>
-            </div>
-        </div>
+  <div class="stage">
+    <div class="sensor">
+      <canvas id="view" width="128" height="128" role="img" aria-label="Event camera recording being classified"></canvas>
+      <div class="clock" id="clock"></div>
+      <div class="key"><span><i style="background:var(--on)"></i>got brighter</span><span><i style="background:var(--off)"></i>got darker</span></div>
+      <div class="msg" id="msg">Waiting for the network...</div>
     </div>
 
-    <script>
-        // Chart.js Setup
-        const ctx = document.getElementById('spikeChart').getContext('2d');
-        
-        // Gradient for chart area
-        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-        gradient.addColorStop(0, 'rgba(0, 243, 255, 0.5)');
-        gradient.addColorStop(1, 'rgba(0, 243, 255, 0.0)');
+    <div class="read">
+      <h2>The network's guess</h2>
+      <div class="guess" id="guess"></div>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+      <div class="probs" id="probs"></div>
+      <div class="now">
+        <div><b id="sEvents">-</b><span>events in this half second</span></div>
+        <div><b id="sSpikes">-</b><span>neuron spikes</span></div>
+        <div><b id="sTime">-</b><span id="sTimeL">compute time</span></div>
+        <div><b id="sOps">-</b><span>fewer operations than dense</span></div>
+      </div>
+      <div class="learn">
+        <button id="learn" type="button" aria-pressed="false">Turn on STDP learning</button>
+        <p>Learning changes the neurons' connections as clips play, on a copy of the network. Guesses pause while it is on, because the classifier was fitted to the original connections.</p>
+      </div>
+    </div>
+  </div>
+</div>
 
-        const chartConfig = {
-            type: 'line',
-            data: {
-                labels: Array(300).fill(''),
-                datasets: [{
-                    label: 'Spike Rate',
-                    data: Array(300).fill(0),
-                    borderColor: '#00f3ff',
-                    backgroundColor: gradient,
-                    borderWidth: 2,
-                    tension: 0.4,
-                    fill: true,
-                    pointRadius: 0,
-                    pointHitRadius: 10
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        suggestedMax: 100,   // auto-scales to real spike counts (was a hard cap of 70)
-                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                        ticks: { color: '#94a3b8' }
-                    },
-                    x: {
-                        grid: { display: false },
-                        ticks: { display: false }
-                    }
-                },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { enabled: false }
-                }
-            }
-        };
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  const ctx = $('view').getContext('2d');
+  const img = ctx.createImageData(128, 128);
+  const glow = new Float32Array(16384), pol = new Uint8Array(16384);
+  const ON = [255, 178, 36], OFF = [61, 123, 255], BG = [5, 7, 11];
+  let px = null, off = [0], n = 0, frame = -1, t = 0, last = null, step = -1;
 
-        const spikeChart = new Chart(ctx, chartConfig);
+  const rows = Array.from({length: 4}, () => {
+    const el = document.createElement('div');
+    el.className = 'prob';
+    el.innerHTML = '<div class="l"><span></span><span></span></div><div class="t"><div class="f"></div></div>';
+    $('probs').appendChild(el);
+    return { name: el.querySelectorAll('span')[0], pct: el.querySelectorAll('span')[1], fill: el.querySelector('.f') };
+  });
 
-        // WebSocket Connection
-        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${wsProtocol}//${window.location.host}/ws/spikes`;
-        let ws;
+  function load(f) {
+    const s = atob(f.data), bytes = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+    px = new Uint16Array(bytes.buffer); off = [0];
+    for (const k of f.sizes) off.push(off[off.length - 1] + k);
+    n = f.sizes.length; frame = -1; t = 0;
+  }
 
-        function connectWebSocket() {
-            ws = new WebSocket(wsUrl);
+  function tick(now) {
+    const dt = last === null ? 0 : Math.min((now - last) / 1000, .05);
+    last = now; t += dt;
+    const k = Math.exp(-dt / .05);
+    for (let i = 0; i < 16384; i++) glow[i] *= k;
+    if (px) {
+      const f = Math.min(n - 1, Math.floor(t / .03));
+      while (frame < f) {
+        frame++;
+        for (let j = off[frame]; j < off[frame + 1]; j++) { const v = px[j], p = v & 0x3fff; glow[p] = 1; pol[p] = v >> 15; }
+      }
+    }
+    const d = img.data;
+    for (let i = 0, j = 0; i < 16384; i++, j += 4) {
+      const a = glow[i], c = pol[i] ? ON : OFF;
+      d[j] = BG[0] + (c[0] - BG[0]) * a; d[j+1] = BG[1] + (c[1] - BG[1]) * a; d[j+2] = BG[2] + (c[2] - BG[2]) * a; d[j+3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    requestAnimationFrame(tick);
+  }
 
-            ws.onopen = () => {
-                document.getElementById('wsStatus').textContent = 'Connected';
-                document.getElementById('wsStatus').style.color = 'var(--neon-green)';
-            };
+  function update(s) {
+    const b = $('learn');
+    b.setAttribute('aria-pressed', s.learning_active);
+    b.textContent = s.learning_active ? 'Turn off STDP learning' : 'Turn on STDP learning';
+    if (s.status) { $('msg').textContent = s.status; $('msg').style.display = 'grid'; return; }
+    if (s.time_step === step || !s.frames) return;
+    step = s.time_step;
+    $('msg').style.display = 'none';
+    load(s.frames);
+    $('clock').textContent = (s.window / 2).toFixed(1) + ' s / ' + (s.windows / 2).toFixed(1) + ' s';
+    $('sEvents').textContent = fmt(s.input_events);
+    $('sSpikes').textContent = fmt(s.spike_rate);
+    $('sTime').textContent = s.compute_ms.toFixed(0) + ' ms';
+    $('sTimeL').textContent = 'compute time, ' + s.path + ' path on ' + s.device;
+    $('sOps').textContent = s.path === 'dense' ? '1x' : fmt(s.dense_macs / Math.max(s.sops, 1)) + 'x';
+    const v = $('verdict');
+    if (!s.probs) {
+      $('guess').textContent = 'Learning';
+      v.className = 'verdict'; v.textContent = 'Guesses resume when you turn learning off.';
+      rows.forEach(r => { r.name.textContent = ' '; r.pct.textContent = ''; r.fill.style.transform = 'scaleX(0)'; });
+      return;
+    }
+    const order = s.probs.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]);
+    const right = order[0][1] === s.label;
+    $('guess').textContent = s.classes[order[0][1]];
+    v.className = 'verdict ' + (right ? 'ok' : 'no');
+    v.textContent = right ? 'Correct' : 'Wrong so far. This is ' + s.classes[s.label].toLowerCase() + '.';
+    rows.forEach((r, k) => {
+      const [x, i] = order[k];
+      r.name.textContent = s.classes[i]; r.pct.textContent = Math.round(x * 100) + '%';
+      r.fill.style.transform = 'scaleX(' + x + ')';
+    });
+  }
 
-            ws.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                updateDashboard(data);
-            };
+  function connect() {
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/spikes');
+    ws.onopen = () => { $('conn').textContent = 'Connected. Playing clips from people the network never trained on.'; step = -1; };
+    ws.onmessage = e => update(JSON.parse(e.data));
+    ws.onclose = () => { $('conn').textContent = 'Disconnected. Trying again...'; setTimeout(connect, 1000); };
+  }
 
-            ws.onclose = () => {
-                document.getElementById('wsStatus').textContent = 'Disconnected';
-                document.getElementById('wsStatus').style.color = '#ef4444';
-                setTimeout(connectWebSocket, 1000); // Reconnect
-            };
-        }
+  $('learn').onclick = async e => {
+    e.target.disabled = true;
+    try {
+      const r = await (await fetch('/toggle_learning', { method: 'POST' })).json();
+      if (r.status !== 'success') $('conn').textContent = 'Learning could not be switched: ' + r.message;
+    } catch {
+      $('conn').textContent = 'Learning could not be switched because the server did not respond.';
+    }
+    e.target.disabled = false;
+  };
 
-        // Initialize connection
-        connectWebSocket();
-
-        // Update UI
-        function updateDashboard(data) {
-            // Update chart
-            const chartData = spikeChart.data.datasets[0].data;
-            chartData.push(data.spike_rate);
-            if (chartData.length > 300) {
-                chartData.shift();
-            }
-            spikeChart.update();
-
-            // Update stats
-            document.getElementById('currentRate').textContent = data.spike_rate;
-            if (data.input_events !== undefined) {
-                const fmt = (n) => Number(n).toLocaleString();
-                document.getElementById('mEvents').textContent = fmt(data.input_events);
-                document.getElementById('mSparsity').textContent = (data.sparsity * 100).toFixed(2) + '%';
-                document.getElementById('mCompute').textContent = data.compute_ms.toFixed(1);
-                document.getElementById('mDevice').textContent = data.device;
-                document.getElementById('mSops').textContent = fmt(data.sops);
-                document.getElementById('mDense').textContent = fmt(data.dense_macs);
-                document.getElementById('mSilent').style.display = data.spike_rate === 0 ? 'block' : 'none';
-            }
-
-            // Update learning state UI
-            const btn = document.getElementById('toggleLearningBtn');
-            const indicator = document.getElementById('learningIndicator');
-            
-            if (data.learning_active) {
-                btn.textContent = 'Disable STDP';
-                btn.classList.add('active');
-                indicator.classList.add('on');
-            } else {
-                btn.textContent = 'Enable STDP';
-                btn.classList.remove('active');
-                indicator.classList.remove('on');
-            }
-        }
-
-        // Toggle learning endpoint
-        async function toggleLearning() {
-            const btn = document.getElementById('toggleLearningBtn');
-            btn.style.opacity = '0.5';
-            try {
-                const response = await fetch('/toggle_learning', { method: 'POST' });
-                const result = await response.json();
-                console.log('Toggle result:', result);
-            } catch (error) {
-                console.error('Error toggling learning:', error);
-            } finally {
-                btn.style.opacity = '1';
-            }
-        }
-    </script>
+  connect();
+  requestAnimationFrame(tick);
+})();
+</script>
 </body>
 </html>
