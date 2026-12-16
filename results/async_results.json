@@ -1,0 +1,13 @@
+{
+ "fold": 0,
+ "test_clips": 231,
+ "full_clip_acc": 0.7662337662337663,
+ "single_window_acc": 0.6483008907951171,
+ "events": 376058162,
+ "events_per_second": 5044090.422863298,
+ "microseconds_per_event": 0.19825179887087474,
+ "compute_ms_per_500ms": 5.5799870590954885,
+ "mean_events_per_500ms": 28145.959284484696,
+ "clocked_wait_ms": "0-10 ms for the frame to close before an event is seen",
+ "threads": 1
+}

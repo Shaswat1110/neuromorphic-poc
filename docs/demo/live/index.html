@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Try it with your webcam</title>
+<meta name="description" content="Gesture recognition with a spiking neural network, running in your browser from your webcam.">
+<meta name="theme-color" content="#DDE2E9">
+<script>
+  try { var t = localStorage.getItem('theme'); if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="live.css">
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <a href="../">Back to the recorded demo</a>
+    <span class="links">
+      <a href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
+      <button class="ghost" id="theme" type="button"></button>
+    </span>
+  </div>
+
+  <header>
+    <h1>Try it with your webcam</h1>
+    <p class="lede">Your browser turns the camera feed into brightness changes, like an event camera does, and runs the spiking network on them. The video never leaves your device.</p>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="sensor">
+        <canvas id="view" width="128" height="128" role="img" aria-label="Brightness changes seen by your webcam"></canvas>
+        <video id="video" playsinline muted></video>
+        <div class="start" id="start">
+          <button class="solid" id="camBtn" type="button">Turn on camera</button>
+          <p id="camMsg">Stand back so your head and arms fit in the square.</p>
+        </div>
+      </div>
+      <div class="under" id="under" hidden>
+        <label>Sensitivity <input type="range" id="sens" min="4" max="40" value="14"></label>
+        <label class="check"><input type="checkbox" id="showVideo"> Show camera picture</label>
+        <button class="ghost" id="stop" type="button">Turn off camera</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-watch" aria-selected="true" aria-controls="p-watch" type="button">Recognise</button>
+        <button role="tab" id="tab-teach" aria-selected="false" aria-controls="p-teach" type="button">Teach it</button>
+        <button role="tab" id="tab-control" aria-selected="false" aria-controls="p-control" type="button">Control</button>
+      </div>
+
+      <section role="tabpanel" id="p-watch" aria-labelledby="tab-watch">
+        <div class="guess" id="guess">Camera is off</div>
+        <div class="verdict" id="status" aria-live="polite"></div>
+        <div class="probs" id="probs"></div>
+        <div class="now">
+          <div><b id="sEvents">-</b><span>events in the last half second</span></div>
+          <div><b id="sTime">-</b><span>compute time in your browser</span></div>
+        </div>
+        <p class="note" id="modeNote"></p>
+      </section>
+
+      <section role="tabpanel" id="p-teach" aria-labelledby="tab-teach" hidden>
+        <p class="copy">The built-in gestures were learned from a real event camera, so a webcam will confuse it. Show it your own gestures and it gets much better. Teach at least two.</p>
+        <form id="addForm">
+          <input id="gName" type="text" placeholder="Name it, like Wave" maxlength="30" aria-label="Gesture name">
+          <button class="solid" type="submit">Add gesture</button>
+        </form>
+        <ul class="list" id="gestures"></ul>
+        <div class="verdict" id="teachStatus" aria-live="polite"></div>
+        <p class="note">Press Record, wait for the countdown, then do the gesture for two seconds. Five recordings each works well. Adding one called “Nothing”, recorded while you sit normally, cuts down false alarms. Gestures are saved in this browser only.</p>
+      </section>
+
+      <section role="tabpanel" id="p-control" aria-labelledby="tab-control" hidden>
+        <p class="copy">Choose what each gesture does. An action fires once when the network is confident. Stop moving for a moment to fire it again.</p>
+        <label class="check arm"><input type="checkbox" id="armed"> Let gestures trigger actions</label>
+        <ul class="list" id="bindings"></ul>
+        <div class="deck" id="deck">
+          <div class="slide" id="slide"></div>
+          <div class="deckbar">
+            <button class="ghost" id="prev" type="button">Previous</button>
+            <span id="slideNo"></span>
+            <button class="ghost" id="next" type="button">Next</button>
+          </div>
+        </div>
+        <p class="note" id="helperNote"></p>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="live.js"></script>
+</body>
+</html>

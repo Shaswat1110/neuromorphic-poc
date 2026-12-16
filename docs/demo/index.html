@@ -123,6 +123,7 @@
     .chips::-webkit-scrollbar { display:none; }
     .chips button, .ghost, .transport button, .transport select { min-height:44px; }
     .lede { font-size:16px; }
+    .top, .top .links { flex-wrap:wrap; gap:10px 16px; }
   }
   @media (max-width:480px) { .page { padding:0 16px; } .sensor .key { display:none; } .transport { gap:8px; } .transport button { width:76px; } .top .team { display:none; } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
@@ -133,6 +134,7 @@
   <div class="top">
     <span class="team">Team Pravak, NeuroNex hackathon</span>
     <span class="links">
+      <a href="live/">Try it with your webcam</a>
       <a href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
       <button class="ghost" id="theme" type="button"></button>
     </span>
@@ -447,9 +449,10 @@
   const R = D.results, S = D.streaming;
   const bars = (el, rows) => { el.innerHTML = rows.map(r =>
     `<div class="bar${r.hi ? ' hi' : ''}"><div class="l"><span>${r.name}</span><span>${r.text}</span></div><div class="t"><div class="f" style="width:${r.w}%"></div></div></div>`).join(''); };
-  const names = { R: 'Counting events, no neural network', A: 'Spiking network, untrained', B: 'Spiking network + STDP', C: 'Spiking network + STDP + lateral inhibition' };
-  bars($('acc'), ['R', 'A', 'B', 'C'].map(k => ({ name: names[k], hi: k === 'B',
-    text: (R.summary[k].acc_full_mean * 100).toFixed(1) + '%', w: R.summary[k].acc_full_mean * 100 })));
+  const names = { R: 'Counting events, no neural network', A: 'Spiking network, untrained', B: 'One-layer spiking network + STDP', C: 'Spiking network + STDP + lateral inhibition' };
+  bars($('acc'), ['R', 'A', 'B', 'C'].map(k => ({ name: names[k], hi: false,
+    text: (R.summary[k].acc_full_mean * 100).toFixed(1) + '%', w: R.summary[k].acc_full_mean * 100 }))
+    .concat(D.conv ? [{ name: 'Convolutional spiking network, trained end to end', hi: true, text: (D.conv.acc_full_mean * 100).toFixed(1) + '%', w: D.conv.acc_full_mean * 100 }] : []));
   $('accNote').textContent = 'Five-fold cross-validation with people held out, 1,077 clips. Random guessing gets about 9%. ' +
     'The replay above uses the STDP + lateral inhibition network with a simpler classifier that answers every half second. That version gets ' +
     Math.round(S.full_clip_acc * 100) + '% on the ' + S.test_clips + ' clips from its held-out people.';
@@ -462,7 +465,7 @@
     Math.round(R.efficiency.ops_per_window.op_reduction_x) + 'x fewer synaptic operations.';
   $('limits').innerHTML =
     '<p>It is not running in your browser. The camera events, guesses and timings were recorded once on a laptop and this page plays them back. The clips are the first held-out clip of each gesture, all from the same person, including any the network gets wrong.</p>' +
-    '<p>It has not been tested on a live camera or on the official DVSGesture test set, and power use has not been measured on hardware.</p>' +
+    '<p>It has not been evaluated on the official DVSGesture test set, and power use has not been measured on hardware.</p>' +
     '<p>The original hackathon version did not do this: its network never spiked and STDP never updated a weight. These results come from the corrected code.</p>';
   $('foot').textContent = 'Recorded ' + D.recorded.when.split(' ')[0] + ' with PyTorch ' + D.recorded.torch + ' on one CPU thread. Data: IBM DVSGesture.';
 

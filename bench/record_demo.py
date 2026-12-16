@@ -88,7 +88,8 @@ def main():
                       dense_vs_event_spike_mismatches=mism, hidden_spikes_compared=tot,
                       note="Every number was measured on this machine on real DVSGesture clips; this page only replays them."),
         gestures=gestures, results=results,
-        streaming=json.load(open(os.path.join(data.ROOT, "results", "streaming_readout.json"))))
+        streaming=json.load(open(os.path.join(data.ROOT, "results", "streaming_readout.json"))),
+        conv={k: v for k, v in json.load(open(os.path.join(data.ROOT, "results", "conv_results.json"))).items() if k != "folds"})
     out = os.path.join(data.ROOT, "docs", "demo")
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "data.js"), "w", encoding="utf8") as f:

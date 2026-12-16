@@ -1,0 +1,88 @@
+{
+ "model": "convolutional SNN, surrogate gradient",
+ "folds": [
+  {
+   "fold": 0,
+   "epochs": 60,
+   "test_clips": 231,
+   "acc_full": 0.9653679653679653,
+   "acc_first_2s": 0.961038961038961,
+   "minutes": 2.0068494002024333,
+   "params": 620299,
+   "test_users": [
+    8,
+    9,
+    11,
+    21,
+    22
+   ]
+  },
+  {
+   "fold": 1,
+   "epochs": 60,
+   "test_clips": 220,
+   "acc_full": 0.8636363636363636,
+   "acc_first_2s": 0.8727272727272727,
+   "minutes": 3.474551173051198,
+   "params": 620299,
+   "test_users": [
+    6,
+    7,
+    12,
+    18,
+    19
+   ]
+  },
+  {
+   "fold": 2,
+   "epochs": 60,
+   "test_clips": 198,
+   "acc_full": 0.9090909090909091,
+   "acc_first_2s": 0.9191919191919192,
+   "minutes": 1.8426259438196817,
+   "params": 620299,
+   "test_users": [
+    4,
+    5,
+    16,
+    17
+   ]
+  },
+  {
+   "fold": 3,
+   "epochs": 60,
+   "test_clips": 198,
+   "acc_full": 0.9393939393939394,
+   "acc_first_2s": 0.9242424242424242,
+   "minutes": 1.5356415192286172,
+   "params": 620299,
+   "test_users": [
+    1,
+    3,
+    14,
+    15
+   ]
+  },
+  {
+   "fold": 4,
+   "epochs": 60,
+   "test_clips": 230,
+   "acc_full": 0.9434782608695652,
+   "acc_first_2s": 0.9391304347826087,
+   "minutes": 1.4310438871383666,
+   "params": 620299,
+   "test_users": [
+    2,
+    10,
+    13,
+    20,
+    23
+   ]
+  }
+ ],
+ "params": 620299,
+ "acc_full_mean": 0.9241934876717485,
+ "acc_full_std": 0.035195303591909984,
+ "acc_first_2s_mean": 0.9232662023966371,
+ "acc_first_2s_std": 0.02915541585879635
+}

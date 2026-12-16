@@ -7,3 +7,7 @@ venv-gpu/
 results/cache/
 results/run.log
 results/partial/
+
+results/partial_conv/
+results/*.log
+.playwright-mcp/

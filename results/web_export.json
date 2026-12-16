@@ -1,0 +1,9 @@
+{
+ "int8_full_clip_acc": 0.7575757575757576,
+ "test_clips": 231,
+ "javascript": {
+  "windows": 40,
+  "same_answer": 40,
+  "worst_prob_diff": 4.965326963479733e-07
+ }
+}

@@ -75,6 +75,28 @@ Measuring the original hackathon code turned up problems that mattered more than
 
 `docs/demo/` is a static page that plays back **real recorded runs**: the event-camera stream, the network's gesture prediction as it forms, and the measured spikes and compute time, for one held-out-user clip per gesture (including any it gets wrong). It is a replay, not a live system. To open it locally, run `python -m http.server --directory docs` and visit `/demo/`.
 
+## Beyond the hackathon
+
+**Webcam demo** (`docs/demo/live/`). The browser turns webcam frames into brightness-change events and runs the same spiking layer in JavaScript (int8 weights, 8 MB). You can teach it your own gestures from a few recordings and bind them to actions. The JavaScript engine matches Python's answer on all 40 windows checked by `bench/export_web.py`, and the int8 model scores 75.8% on the 231 held-out DVSGesture clips. Accuracy on webcam input has not been measured, and the built-in classes are expected to transfer poorly, which is why teaching exists. To try it with media-key control on Windows:
+
+```bash
+python tools/gesture_remote.py
+```
+
+**Asynchronous inference** (`bench/async_snn.py`). No frames and no clock: each event updates the neurons at its own microsecond timestamp. Same STDP weights, its own linear read-out, same held-out users:
+
+| | Clocked, 10 ms steps | Asynchronous |
+|---|---|---|
+| Whole-clip accuracy, 231 clips | 75.3% | 76.6% |
+| Compute per 500 ms, one CPU thread | about 10 ms | 5.6 ms |
+| Delay before an event can affect the output | up to 10 ms | one event (about 0.2 µs of compute) |
+
+The two timings come from different implementations (PyTorch and numba), so read the speed difference as indicative.
+
+**Convolutional SNN** (`bench/train_conv.py`). Three spiking conv blocks, 620k parameters, trained with surrogate gradients on the same five user-held-out folds: **92.4% ± 3.5** whole-clip accuracy (92.3% from the first two seconds alone), against 83.1% for the one-layer STDP network. About 11 minutes of training in total on a laptop RTX 5060. Epochs and architecture were fixed beforehand; no checkpoint was selected on held-out users.
+
+**Power measurement kit** (`bench/pi_power.py`). Runs dense and event-driven inference at the same real-time rate on a Raspberry Pi and computes energy per window from an inline USB power meter. It needs only numpy. **It has not been run on a Pi yet**, so this repo still makes no measured power claim.
+
 ## Run locally
 
 ```bash
