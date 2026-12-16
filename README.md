@@ -70,6 +70,8 @@ Measuring the original hackathon code turned up problems that mattered more than
 
 ## Demo (replay, not live)
 
+**[Open the demo](https://shaswat1110.github.io/neuromorphic-poc/demo/)**
+
 `docs/demo/index.html` is a static page that replays **real recorded telemetry** (spikes, input events, sparsity, dense-versus-event-driven compute time and operation counts per 500 ms window) for one held-out-user clip per gesture, together with the accuracy and efficiency tables from `results/results.json`. It is a replay of recorded measurements, not a live system, and contains no random or simulated values. Open it locally by double-clicking the file. Re-record it with `python -m bench.record_demo`.
 
 ## Run locally
