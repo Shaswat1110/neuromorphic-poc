@@ -1,10 +1,12 @@
-# 🧠 Software-Simulated Neuromorphic SNN Pipeline (By Team Pravak)
+# 🧠 SpikeSense
 
-A software-simulated Spiking Neural Network (SNN) pipeline for asynchronous neuromorphic event data (the IBM DVSGesture event-camera dataset), with a spike-timing-dependent plasticity (STDP) learning rule, lateral inhibition, an **event-driven compute path**, and a live telemetry dashboard. Everything runs on CPU.
+Gesture recognition with spiking neural networks. **[Try the demo](https://shaswat1110.github.io/spikesense/demo/)** or **[use it with your webcam](https://shaswat1110.github.io/spikesense/demo/live/)**.
+
+SpikeSense is a software-simulated Spiking Neural Network (SNN) pipeline for asynchronous neuromorphic event data (the IBM DVSGesture event-camera dataset), with a spike-timing-dependent plasticity (STDP) learning rule, lateral inhibition, an **event-driven compute path**, and a live telemetry dashboard. Inference runs on a CPU or in the browser.
 
 Built with **PyTorch**, **SpikingJelly**, **FastAPI** and (optionally) **Supabase**.
 
-> **Context.** Built for the NeuroNex hackathon, whose problem statement asked for a proof of concept that uses event-driven neuromorphic principles to reduce the processing power needed for real-time video or sensory analysis (asynchronous streaming, spike-timing-dependent pipelines, low-power architecture). This repo was revisited after the hackathon to measure whether it actually does that. The results and the corrections that came out of it are below.
+> **Context.** Originally built by Team Pravak for the NeuroNex hackathon, whose problem statement asked for a proof of concept that uses event-driven neuromorphic principles to reduce the processing power needed for real-time video or sensory analysis (asynchronous streaming, spike-timing-dependent pipelines, low-power architecture). This repo was revisited after the hackathon to measure whether it actually does that. The results and the corrections that came out of it are below.
 
 ## My contribution
 
@@ -71,7 +73,7 @@ Measuring the original hackathon code turned up problems that mattered more than
 
 ## Demo (replay, not live)
 
-**[Open the demo](https://shaswat1110.github.io/neuromorphic-poc/demo/)**
+**[Open the demo](https://shaswat1110.github.io/spikesense/demo/)**
 
 `docs/demo/` is a static page that plays back **real recorded runs**: the event-camera stream, the network's gesture prediction as it forms, and the measured spikes and compute time, for one held-out-user clip per gesture (including any it gets wrong). It is a replay, not a live system. To open it locally, run `python -m http.server --directory docs` and visit `/demo/`.
 
@@ -100,8 +102,8 @@ The two timings come from different implementations (PyTorch and numba), so read
 ## Run locally
 
 ```bash
-git clone https://github.com/Shaswat1110/neuromorphic-poc.git
-cd neuromorphic-poc
+git clone https://github.com/Shaswat1110/spikesense.git
+cd spikesense
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt

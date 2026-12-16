@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gesture recognition with a spiking neural network</title>
+<title>SpikeSense: gesture recognition with a spiking neural network</title>
 <meta name="description" content="Watch what an event camera sees and how a spiking neural network recognises the gesture. A replay of real recorded runs.">
 <meta property="og:title" content="This network only sees things move">
 <meta property="og:description" content="A spiking neural network recognising gestures from an event camera.">
@@ -29,6 +29,7 @@
   a { color:inherit; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 
+  .top .brand { font-size:19px; font-weight:600; font-stretch:118%; color:var(--ink); }
   .top .links { display:flex; align-items:center; gap:18px; margin-left:auto; }
   .ghost { font:inherit; font-size:14px; color:var(--ink); background:transparent; border:1px solid var(--rule); border-radius:999px;
     min-height:38px; padding:0 14px; cursor:pointer; transition:border-color .15s, transform .1s; }
@@ -136,9 +137,10 @@
 <body>
 <div class="page">
   <div class="top">
+    <b class="brand">SpikeSense</b>
     <span class="links">
       <a class="ghost" href="live/">Try it with your webcam</a>
-      <a class="ghost" href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
+      <a class="ghost" href="https://github.com/Shaswat1110/spikesense">View the code on GitHub</a>
       <button class="ghost" id="theme" type="button"></button>
     </span>
   </div>

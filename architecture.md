@@ -1,4 +1,4 @@
-# 🧠 Software-Simulated Neuromorphic SNN Architecture
+# 🧠 SpikeSense architecture
 
 This document outlines the architecture, data flow, and technology stack of our real-time Spiking Neural Network (SNN) pipeline. It bridges the gap between biological plausibility and modern hardware-accelerated deep learning.
 
