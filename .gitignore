@@ -11,3 +11,5 @@ results/partial/
 results/partial_conv/
 results/*.log
 .playwright-mcp/
+
+results/results.md
