@@ -1,34 +1,11 @@
-/* Shared by the demo pages: theme default, color palette switcher, scroll animations. */
+/* Shared by the demo pages: theme default, button and scroll animations. */
 (() => {
   const root = document.documentElement;
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
   // Light unless the visitor has chosen dark themselves.
   root.dataset.theme = get('theme') === 'dark' ? 'dark' : 'light';
-  const PALETTES = { ocean: ['#1D5BD8', '#0E7490'], sunset: ['#C2410C', '#9A5B00'], forest: ['#0B7A55', '#3F6F12'] };
-  root.dataset.accent = get('accent') in PALETTES ? get('accent') : 'ocean';
-
   document.addEventListener('DOMContentLoaded', () => {
-    const links = document.querySelector('.top .links');
-    if (links) {
-      const box = document.createElement('span');
-      box.className = 'palette'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Color palette');
-      for (const [name, [a, b]] of Object.entries(PALETTES)) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.style.setProperty('--a', a); btn.style.setProperty('--b', b);
-        btn.title = name[0].toUpperCase() + name.slice(1);
-        btn.setAttribute('aria-label', btn.title + ' colors');
-        btn.setAttribute('aria-pressed', root.dataset.accent === name);
-        btn.onclick = () => {
-          root.dataset.accent = name; set('accent', name);
-          [...box.children].forEach(x => x.setAttribute('aria-pressed', x === btn));
-        };
-        box.appendChild(btn);
-      }
-      links.appendChild(box);
-    }
-
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const BTN = '.ghost, .solid, .chips button, .transport button';
 
@@ -39,7 +16,7 @@
       const r = b.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
       b.style.setProperty('--x', (e.clientX - r.left) * w / r.width + 'px');
       b.style.setProperty('--y', (e.clientY - r.top) * h / r.height + 'px');
-      b.style.setProperty('--size', Math.hypot(w, h) * 3.1 + 'px');
+      b.style.setProperty('--size', Math.hypot(w, h) + 60 + 'px');
     });
 
     // Click: a ripple from the point that was pressed.
