@@ -16,24 +16,27 @@ body { background:
 
 a.ghost { display:inline-flex; align-items:center; text-decoration:none; }
 
-/* Buttons: a gradient fills in on hover. The gradient sits on a pseudo-element so only opacity animates. */
+/* Buttons: color floods out from where the cursor enters (ui.js sets --x, --y, --size), and a click sends a ripple. */
 .ghost, .solid, .chips button, .transport button {
-  position:relative; isolation:isolate;
-  transition:transform .18s var(--ease-out), color .18s ease, border-color .18s ease !important;
+  position:relative; isolation:isolate; overflow:hidden;
+  transition:transform .18s var(--ease-out), color .25s ease, border-color .25s ease !important;
 }
 .ghost::after, .solid::after, .chips button::after, .transport button::after {
-  content:""; position:absolute; inset:-1px; z-index:-1; border-radius:inherit; pointer-events:none;
+  content:""; position:absolute; z-index:-1; border-radius:50%; pointer-events:none;
+  left:var(--x, 50%); top:var(--y, 50%); width:var(--size, 600px); height:var(--size, 600px);
   background:linear-gradient(100deg, var(--g1), var(--g2));
-  opacity:0; transition:opacity .18s ease;
+  transform:translate(-50%, -50%) scale(.001); transition:transform .5s var(--ease-out);
 }
 .chips button[aria-pressed="true"], .transport button, .solid {
   border-color:transparent !important; color:#fff !important;
 }
-.chips button[aria-pressed="true"]::after, .transport button::after, .solid::after { opacity:1; }
+.chips button[aria-pressed="true"]::after, .transport button::after, .solid::after {
+  inset:-1px; width:auto; height:auto; border-radius:inherit; transform:none;
+}
 
 @media (hover:hover) and (pointer:fine) {
   .ghost:hover:not(:disabled), .chips button:hover:not(:disabled) { color:#fff; border-color:transparent; }
-  .ghost:hover:not(:disabled)::after, .chips button:hover:not(:disabled)::after { opacity:1; }
+  .ghost:hover:not(:disabled)::after, .chips button:hover:not(:disabled)::after { transform:translate(-50%, -50%) scale(1); }
   .ghost:hover:not(:disabled), .solid:hover:not(:disabled),
   .chips button:hover:not(:disabled), .transport button:hover {
     transform:scale(1.06);
@@ -41,7 +44,9 @@ a.ghost { display:inline-flex; align-items:center; text-decoration:none; }
   }
 }
 .ghost:active:not(:disabled), .solid:active:not(:disabled),
-.chips button:active:not(:disabled), .transport button:active { transform:scale(.96) !important; }
+.chips button:active:not(:disabled), .transport button:active { transform:scale(.94) !important; }
+
+.ripple { position:absolute; border-radius:50%; pointer-events:none; background:currentColor; opacity:0; }
 
 .prob:first-child .f, .bar.hi .f { background:linear-gradient(90deg, var(--g1), var(--g2)) !important; }
 
@@ -72,4 +77,29 @@ a.ghost { display:inline-flex; align-items:center; text-decoration:none; }
 @media (max-width:640px) {
   .top, .top .links { flex-wrap:wrap; gap:8px; }
   .top .ghost { white-space:nowrap; }
+}
+
+/* Scroll progress line */
+.progress { position:fixed; left:0; top:0; z-index:10; width:100%; height:3px; pointer-events:none;
+  background:linear-gradient(90deg, var(--g1), var(--g2)); transform-origin:left; transform:scaleX(0); }
+
+/* Back to top */
+.to-top { position:fixed; right:20px; bottom:20px; z-index:10; opacity:0; visibility:hidden; transform:translateY(10px);
+  font:inherit; font-size:14px; min-height:44px; padding:0 16px; border-radius:999px; border:1px solid transparent; cursor:pointer;
+  color:#fff; background:linear-gradient(100deg, var(--g1), var(--g2));
+  transition:opacity .2s ease, transform .25s var(--ease-out), visibility .2s; }
+.to-top.show { opacity:1; visibility:visible; transform:none; }
+
+/* Steps arrive one after another */
+.pop .steps li { opacity:0; transform:translateX(-14px); transition:opacity .4s var(--ease-out), transform .5s var(--ease-out); }
+.pop.in .steps li { opacity:1; transform:none; }
+.pop.in .steps li:nth-child(2) { transition-delay:90ms; }
+.pop.in .steps li:nth-child(3) { transition-delay:180ms; }
+
+/* Confetti for a correct quiz answer */
+.confetti { position:fixed; z-index:20; width:8px; height:12px; border-radius:2px; pointer-events:none; }
+
+@media (prefers-reduced-motion:reduce) {
+  .pop .steps li { opacity:1; transform:none; transition:none; }
+  .to-top { transform:none; transition:opacity .2s ease, visibility .2s; }
 }
