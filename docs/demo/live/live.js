@@ -14,6 +14,7 @@
   let bindings = load('snn-bindings', {});         // gesture name -> action id
   let engine = null, stream = null, raf = 0, helper = false;
   let ref = null, steps = null, winStart = 0, lastFrame = 0, recent = [], recording = null;
+  let fileUrl = null, guide = null;
 
   // ---------------------------------------------------------------- model
   async function loadModel() {
@@ -180,8 +181,8 @@
   const teachSay = (t, cls = '') => { $('teachStatus').className = 'verdict ' + cls; $('teachStatus').textContent = t; };
 
   async function record(g) {
-    if (!stream) return teachSay('Turn on the camera first.', 'no');
-    if (recording) return;
+    if (!stream) { teachSay('Turn on the camera first.', 'no'); return false; }
+    if (recording) return false;
     recording = { live: false, features: [] }; renderTeach();
     for (const n of [3, 2, 1]) { teachSay(g.name + ' in ' + n); await sleep(700); }
     teachSay('Go. Keep doing ' + g.name.toLowerCase() + '.', 'ok');
@@ -189,12 +190,50 @@
     await sleep(2150);
     const fs = recording.features; recording = null; recent = [];
     const still = g.name.trim().toLowerCase() === 'nothing';
-    if (!fs.length && !still) { renderTeach(); return teachSay('I did not see enough movement. Try again, or raise the sensitivity by dragging it left.', 'no'); }
-    if (!fs.length) { renderTeach(); return teachSay('That was completely still, which is already ignored. No need to record it.', 'ok'); }
+    if (!fs.length && !still) { renderTeach(); teachSay('I did not see enough movement. Try again, or raise the sensitivity by dragging it left.', 'no'); return false; }
+    if (!fs.length) { renderTeach(); teachSay('That was completely still, which is already ignored. No need to record it.', 'ok'); return false; }
     const mean = Array.from(fs[0], (_, i) => fs.reduce((a, f) => a + f[i], 0) / fs.length);
     g.samples.push(unit(mean).map(x => Math.round(x * 1e4) / 1e4));
     save('snn-gestures', taught); renderTeach(); renderBindings();
     teachSay('Saved. ' + g.name + ' has ' + g.samples.length + (g.samples.length === 1 ? ' recording.' : ' recordings.'), 'ok');
+    return true;
+  }
+
+  // ---------------------------------------------------------------- guided setup
+  const LESSONS = [['Wave', 'Wave one hand from side to side.'], ['Clap', 'Clap your hands in front of you, a few times.']];
+  const INTRO = $('guideText').textContent;
+  async function guided() {
+    if (guide) { guide.cancelled = true; return; }
+    if (recording) return;
+    const run = guide = { cancelled: false };
+    const say = t => { $('guideText').textContent = t; };
+    $('guideBtn').textContent = 'Cancel';
+    let outcome = INTRO;
+    try {
+      if (!stream) { say('First, turn on the camera. Allow it when your browser asks.'); await start(); }
+      if (!stream) { outcome = 'I could not open the camera. ' + $('camMsg').textContent; return; }
+      for (const [name, how] of LESSONS) {
+        let g = taught.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (!g) { g = { name, samples: [] }; taught.push(g); save('snn-gestures', taught); renderTeach(); }
+        let got = 0, misses = 0;
+        while (got < 3) {
+          if (run.cancelled) { outcome = 'Stopped. You can start again any time.'; return; }
+          if (!stream) { outcome = 'The camera was turned off. Press the button to start again.'; return; }
+          say(how + ' (' + (got + 1) + ' of 3)');
+          await sleep(1500);
+          if (run.cancelled || !stream) continue;
+          if (await record(g)) { got++; misses = 0; }
+          else if (++misses === 3) { outcome = 'I am not seeing you move. Check that your hands are in the square and there is some light, then try again.'; return; }
+          await sleep(700);
+        }
+      }
+      outcome = 'All set. Now wave or clap and watch it guess.';
+      teachSay('');
+      $('tab-watch').click();
+      $('status').className = 'verdict ok'; $('status').textContent = outcome;
+    } finally {
+      guide = null; say(outcome); $('guideBtn').textContent = 'Set it up with me';
+    }
   }
 
   function renderTeach() {
@@ -216,19 +255,32 @@
   }
 
   // ---------------------------------------------------------------- wiring
-  async function start() {
+  async function start(file) {
     const msg = $('camMsg');
-    if (!navigator.mediaDevices?.getUserMedia) { msg.textContent = 'This browser cannot open a camera here. Open the page over https or on localhost.'; return; }
+    if (!file && !navigator.mediaDevices?.getUserMedia) { msg.textContent = 'This browser cannot open a camera here. Open the page over https or on localhost.'; return; }
     $('camBtn').disabled = true; msg.textContent = 'Loading the network (8 MB)...';
     try { await loadModel(); }
     catch { msg.textContent = 'The network could not be downloaded. Check your connection and try again.'; $('camBtn').disabled = false; return; }
-    msg.textContent = 'Waiting for camera permission...';
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false }); }
-    catch (e) {
-      msg.textContent = e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it from the address bar, then try again.' : 'No camera could be opened. Check that one is connected and not in use by another app.';
-      $('camBtn').disabled = false; return;
+    const v = $('video');
+    if (file) {
+      fileUrl = URL.createObjectURL(file);
+      v.srcObject = null; v.src = fileUrl; v.loop = true;
+      try { await v.play(); }
+      catch {
+        URL.revokeObjectURL(fileUrl); fileUrl = null; v.removeAttribute('src');
+        msg.textContent = 'That video could not be opened. Try an MP4 or WebM file.'; $('camBtn').disabled = false; return;
+      }
+      stream = { getTracks: () => [] };
+      v.parentElement.classList.add('file');
+    } else {
+      msg.textContent = 'Waiting for camera permission...';
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false }); }
+      catch (e) {
+        msg.textContent = e.name === 'NotAllowedError' ? 'Camera access was blocked. Allow it from the address bar, then try again.' : 'No camera could be opened. Check that one is connected and not in use by another app.';
+        $('camBtn').disabled = false; return;
+      }
+      v.srcObject = stream; await v.play();
     }
-    const v = $('video'); v.srcObject = stream; await v.play();
     ref = null; recent = []; lastFrame = performance.now(); newWindow(lastFrame);
     $('start').hidden = true; $('under').hidden = false; $('status').textContent = '';
     show(null);
@@ -237,14 +289,20 @@
   function stop() {
     cancelAnimationFrame(raf);
     stream?.getTracks().forEach(t => t.stop()); stream = null;
-    $('video').srcObject = null; glow.fill(0);
+    const v = $('video');
+    v.pause(); v.srcObject = null; v.removeAttribute('src'); v.load();
+    if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = null; }
+    v.parentElement.classList.remove('file'); glow.fill(0);
     vctx.clearRect(0, 0, 128, 128);
     $('start').hidden = false; $('under').hidden = true; $('camBtn').disabled = false;
     $('camMsg').textContent = 'Stand back so your head and arms fit in the square.';
     $('guess').textContent = 'Camera is off'; rows.forEach(r => r.el.hidden = true);
   }
 
-  $('camBtn').onclick = start;
+  $('camBtn').onclick = () => start();
+  $('fileBtn').onclick = () => $('file').click();
+  $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) start(f); };
+  $('guideBtn').onclick = guided;
   $('stop').onclick = stop;
   $('showVideo').onchange = e => $('video').classList.toggle('show', e.target.checked);
   $('prev').onclick = () => go(-1);

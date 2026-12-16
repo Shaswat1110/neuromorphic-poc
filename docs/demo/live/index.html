@@ -35,13 +35,15 @@
         <video id="video" playsinline muted></video>
         <div class="start" id="start">
           <button class="solid" id="camBtn" type="button">Turn on camera</button>
+          <button class="ghost fileBtn" id="fileBtn" type="button">Use a video file instead</button>
+          <input type="file" id="file" accept="video/*" hidden>
           <p id="camMsg">Stand back so your head and arms fit in the square.</p>
         </div>
       </div>
       <div class="under" id="under" hidden>
         <label>Sensitivity <input type="range" id="sens" min="4" max="40" value="14"></label>
         <label class="check"><input type="checkbox" id="showVideo"> Show camera picture</label>
-        <button class="ghost" id="stop" type="button">Turn off camera</button>
+        <button class="ghost" id="stop" type="button">Stop</button>
       </div>
     </div>
 
@@ -64,7 +66,14 @@
       </section>
 
       <section role="tabpanel" id="p-teach" aria-labelledby="tab-teach" hidden>
-        <p class="copy">The built-in gestures were learned from a real event camera, so a webcam will confuse it. Show it your own gestures and it gets much better. Teach at least two.</p>
+        <div class="guide">
+          <div>
+            <b>New here?</b>
+            <p id="guideText">I'll walk you through teaching it a wave and a clap. Takes about 40 seconds.</p>
+          </div>
+          <button class="solid" id="guideBtn" type="button">Set it up with me</button>
+        </div>
+        <p class="copy">Or add your own. The built-in gestures were learned from a real event camera, so a webcam will confuse it. Teach at least two.</p>
         <form id="addForm">
           <input id="gName" type="text" placeholder="Name it, like Wave" maxlength="30" aria-label="Gesture name">
           <button class="solid" type="submit">Add gesture</button>

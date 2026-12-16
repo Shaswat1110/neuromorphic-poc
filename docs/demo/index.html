@@ -29,7 +29,7 @@
   a { color:inherit; }
   :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 
-  .top .links { display:flex; align-items:center; gap:18px; }
+  .top .links { display:flex; align-items:center; gap:18px; margin-left:auto; }
   .ghost { font:inherit; font-size:14px; color:var(--ink); background:transparent; border:1px solid var(--rule); border-radius:999px;
     min-height:38px; padding:0 14px; cursor:pointer; transition:border-color .15s, transform .1s; }
   .ghost:hover { border-color:var(--ink); }
@@ -64,6 +64,12 @@
   .prob .f { height:100%; background:var(--ink); transform-origin:left; transform:scaleX(0); transition:transform .35s ease; }
   .prob:first-child .f { background:var(--accent); }
 
+  .chips.seg { flex-wrap:wrap; overflow:visible; margin:0 0 16px; padding:0; }
+  .modelnote { font-size:13px; color:var(--muted); margin:14px 0 0; }
+  .neurons { margin-top:24px; }
+  .neurons canvas { display:block; width:100%; aspect-ratio:4; background:var(--sensor); border-radius:6px; }
+  .neurons p { font-size:13px; color:var(--muted); margin:8px 0 0; }
+  .now [hidden] { display:none; }
   .now { display:grid; grid-template-columns:1fr 1fr; margin-top:28px; border-top:1px solid var(--rule); }
   .now div { padding:14px 0 2px; }
   .now b { display:block; font-size:25px; font-weight:550; font-stretch:105%; line-height:1.15; }
@@ -121,7 +127,7 @@
     .lede { font-size:16px; }
     .top, .top .links { flex-wrap:wrap; gap:10px 16px; }
   }
-  @media (max-width:480px) { .page { padding:0 16px; } .sensor .key { display:none; } .transport { gap:8px; } .transport button { width:76px; } .top .team { display:none; } }
+  @media (max-width:480px) { .page { padding:0 16px; } .sensor .key { display:none; } .transport { gap:8px; } .transport button { width:76px; } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 <link rel="stylesheet" href="ui.css">
@@ -130,7 +136,6 @@
 <body>
 <div class="page">
   <div class="top">
-    <span class="team">Team Pravak, NeuroNex hackathon</span>
     <span class="links">
       <a class="ghost" href="live/">Try it with your webcam</a>
       <a class="ghost" href="https://github.com/Shaswat1110/neuromorphic-poc">View the code on GitHub</a>
@@ -173,6 +178,10 @@
     </div>
 
     <div class="read">
+      <div class="chips seg" id="models" role="group" aria-label="Which model is guessing">
+        <button type="button" data-model="conv" aria-pressed="true">Most accurate</button>
+        <button type="button" data-model="one" aria-pressed="false">Most efficient</button>
+      </div>
       <h2>The network's guess</h2>
       <div class="guess" id="guess"></div>
       <div class="verdict" id="verdict" aria-live="polite"></div>
@@ -181,11 +190,16 @@
         <button class="ghost" id="next" type="button">Next clip</button>
         <span id="score"></span>
       </div>
+      <p class="modelnote" id="modelNote"></p>
+      <div class="neurons">
+        <canvas id="neurons" width="512" height="128" role="img" aria-label="256 neurons of the efficient network, lighting up as they spike"></canvas>
+        <p>The 256 neurons of the efficient network. Each dot lights up when that neuron spikes.</p>
+      </div>
       <div class="now">
         <div><b id="sEvents">-</b><span>events in this half second</span></div>
-        <div><b id="sSpikes">-</b><span>neuron spikes</span></div>
-        <div><b id="sTime">-</b><span id="sTimeL">compute time</span></div>
-        <div><b id="sOps">-</b><span>fewer operations than dense</span></div>
+        <div data-one><b id="sSpikes">-</b><span>neuron spikes</span></div>
+        <div data-one><b id="sTime">-</b><span id="sTimeL">compute time</span></div>
+        <div data-one><b id="sOps">-</b><span>fewer operations than dense</span></div>
       </div>
     </div>
   </div>
@@ -195,7 +209,7 @@
     <ol class="steps">
       <li><b>The camera sends changes.</b> Typically about 1% of pixels have anything to report, so most of the image is never processed.</li>
       <li><b>256 spiking neurons react.</b> Only the pixels that fired add to a neuron's charge. When the charge crosses a threshold, the neuron spikes. Their connections were learned without labels, using spike-timing-dependent plasticity (STDP).</li>
-      <li><b>A linear classifier reads the spikes.</b> Every half second it scores the 11 gestures. The guess is the average of the scores so far, so it firms up as the clip plays.</li>
+      <li><b>The spikes become a guess.</b> Every half second the network scores the 11 gestures, and the guess is the average so far, so it firms up as the clip plays. The efficient model reads its 256 neurons with a linear classifier. The accurate one stacks three spiking convolution layers.</li>
     </ol>
   </section>
 
@@ -235,6 +249,20 @@
   const glow = new Float32Array(16384), pol = new Uint8Array(16384);
   const ON = [255, 178, 36], OFF = [61, 123, 255], BG = [5, 7, 11];
 
+  let model = 'conv', allMeans = {};
+  const nctx = $('neurons').getContext('2d'), nglow = new Float32Array(256);
+  function paintNeurons() {
+    nctx.clearRect(0, 0, 512, 128);
+    for (let i = 0; i < 256; i++) {
+      const a = nglow[i], x = (i % 32) * 16 + 8, y = (i >> 5) * 16 + 8;
+      if (a > .04) {
+        nctx.fillStyle = 'rgba(255,178,36,' + (a * .22) + ')';
+        nctx.beginPath(); nctx.arc(x, y, 8, 0, 7); nctx.fill();
+      }
+      nctx.fillStyle = 'rgb(' + (34 + 221 * a) + ',' + (42 + 136 * a) + ',' + (56 - 20 * a) + ')';
+      nctx.beginPath(); nctx.arc(x, y, 3.6 + 1.6 * a, 0, 7); nctx.fill();
+    }
+  }
   let quiz = false, asking = false, answered = null, score = { n: 0, you: 0, net: 0 };
   const slug = s => s.toLowerCase().replace(/[^a-z]+/g, '-');
   let gi = 0, clip = null, t = 0, frame = -1, dur = 0, playing = !reduce, last = null, shown = -2, token = 0, means = [];
@@ -252,7 +280,9 @@
     for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
     const px = new Uint16Array(bytes.buffer), off = [0];
     for (const n of c.sizes) off.push(off[off.length - 1] + n);
-    return { px, off, n: c.sizes.length };
+    const sp = atob(c.spikes || ''), spikes = new Uint8Array(sp.length);
+    for (let i = 0; i < sp.length; i++) spikes[i] = sp.charCodeAt(i);
+    return { px, off, spikes, n: c.sizes.length };
   }
 
   function loadClip(i) {
@@ -271,8 +301,13 @@
       const v = clip.px[k], p = v & 0x3fff;
       glow[p] = 1; pol[p] = v >> 15;
     }
+    if (clip.spikes.length >= (f + 1) * 32)
+      for (let i = 0; i < 256; i++) if (clip.spikes[f * 32 + (i >> 3)] >> (i & 7) & 1) nglow[i] = 1;
   }
-  function decay(k) { for (let i = 0; i < 16384; i++) glow[i] *= k; }
+  function decay(k) {
+    for (let i = 0; i < 16384; i++) glow[i] *= k;
+    for (let i = 0; i < 256; i++) nglow[i] *= Math.sqrt(k);
+  }
   function paint() {
     const d = img.data;
     for (let i = 0, j = 0; i < 16384; i++, j += 4) {
@@ -280,11 +315,12 @@
       d[j] = BG[0] + (c[0] - BG[0]) * a; d[j+1] = BG[1] + (c[1] - BG[1]) * a; d[j+2] = BG[2] + (c[2] - BG[2]) * a; d[j+3] = 255;
     }
     ctx.putImageData(img, 0, 0);
+    paintNeurons();
   }
 
   function seek(to) {
     t = Math.min(Math.max(to, 0), dur);
-    glow.fill(0);
+    glow.fill(0); nglow.fill(0);
     const f = Math.min(clip.n - 1, Math.floor(t / FRAME));
     for (let k = Math.max(0, f - 6); k <= f; k++) { decay(.55); addFrame(k); }
     frame = f; shown = -2; paint(); update();
@@ -294,7 +330,8 @@
     const g = D.gestures[gi], N = g.windows.length;
     $('clock').textContent = t.toFixed(1) + ' s / ' + dur.toFixed(1) + ' s';
     if (document.activeElement !== $('scrub') || playing) $('scrub').value = dur ? t / dur * 1000 : 0;
-    $('play').textContent = playing ? 'Pause' : (t >= dur ? 'Replay' : 'Play');
+    const label = playing ? 'Pause' : (t >= dur ? 'Replay' : 'Play');
+    if ($('play').textContent !== label) $('play').textContent = label;
     const done = Math.min(N, Math.floor(t / WIN + 1e-6));
     if (done === shown) return;
     shown = done;
@@ -394,8 +431,12 @@
     try { raw = await loadClip(i); }
     catch { if (mine === token) { $('msg').textContent = 'This recording could not be loaded. Check your connection and pick it again.'; $('msg').style.display = 'grid'; } return; }
     if (mine !== token) return;
-    const g = D.gestures[i], sum = new Array(11).fill(0);
-    means = g.windows.map((w, k) => w.probs.map((x, c) => (sum[c] += x) / (k + 1)));
+    const g = D.gestures[i];
+    for (const [id, key] of [['conv', 'conv'], ['one', 'probs']]) {
+      const sum = new Array(11).fill(0);
+      allMeans[id] = g.windows.map((w, k) => w[key].map((x, c) => (sum[c] += x) / (k + 1)));
+    }
+    means = allMeans[model];
     dur = g.windows.length * WIN;
     clip = decode(raw);
     $('blocks').replaceChildren(...g.windows.map((w, k) => {
@@ -418,6 +459,19 @@
     if (!playing && t >= dur) seek(0);
     playing = !playing; update();
   };
+  function setModel(id) {
+    model = id;
+    document.querySelectorAll('#models button').forEach(b => b.setAttribute('aria-pressed', b.dataset.model === id));
+    document.querySelectorAll('.now [data-one]').forEach(e => e.hidden = id !== 'one');
+    const C = D.conv_streaming, S1 = D.streaming, pct = x => Math.round(x * 100) + '%';
+    $('modelNote').textContent = id === 'conv'
+      ? 'Convolutional spiking network. Guessing live, it is right ' + pct(C.acc_after_seconds['1.0']) + ' of the time after one second and ' + pct(C.acc_after_seconds['2.0']) + ' after two, on ' + C.test_clips + ' clips from five people it never saw.'
+      : 'One-layer spiking network, small enough to run on one CPU core or in a browser. Guessing live, it is right ' + pct(S1.acc_after_seconds['1.0']) + ' of the time after one second and ' + pct(S1.full_clip_acc) + ' by the end of a clip.';
+    if (allMeans[id]) { means = allMeans[id]; shown = -2; if (clip) update(); }
+  }
+  document.querySelectorAll('#models button').forEach(b => b.onclick = () => setModel(b.dataset.model));
+  setModel('conv');
+
   $('quiz').onclick = () => {
     quiz = !quiz; score = { n: 0, you: 0, net: 0 };
     if (quiz) ask(); else { asking = false; answered = null; select(gi); }
@@ -451,9 +505,7 @@
   bars($('acc'), ['R', 'A', 'B', 'C'].map(k => ({ name: names[k], hi: false,
     text: (R.summary[k].acc_full_mean * 100).toFixed(1) + '%', w: R.summary[k].acc_full_mean * 100 }))
     .concat(D.conv ? [{ name: 'Convolutional spiking network, trained end to end', hi: true, text: (D.conv.acc_full_mean * 100).toFixed(1) + '%', w: D.conv.acc_full_mean * 100 }] : []));
-  $('accNote').textContent = 'Five-fold cross-validation with people held out, 1,077 clips. Random guessing gets about 9%. ' +
-    'The replay above uses the STDP + lateral inhibition network with a simpler classifier that answers every half second. That version gets ' +
-    Math.round(S.full_clip_acc * 100) + '% on the ' + S.test_clips + ' clips from its held-out people.';
+  $('accNote').textContent = 'Five-fold cross-validation with people held out, 1,077 clips. Random guessing gets about 9%. The clips in the replay above come from the first fold, which is one of the easier ones.';
   const e = R.efficiency.threads_1;
   bars($('eff'), [
     { name: 'Dense: every pixel, every step', text: e.dense_ms_median.toFixed(1) + ' ms', w: 100 },
@@ -463,8 +515,7 @@
     Math.round(R.efficiency.ops_per_window.op_reduction_x) + 'x fewer synaptic operations.';
   $('limits').innerHTML =
     '<p>It is not running in your browser. The camera events, guesses and timings were recorded once on a laptop and this page plays them back. The clips are the first held-out clip of each gesture, all from the same person, including any the network gets wrong.</p>' +
-    '<p>It has not been evaluated on the official DVSGesture test set, and power use has not been measured on hardware.</p>' +
-    '<p>The original hackathon version did not do this: its network never spiked and STDP never updated a weight. These results come from the corrected code.</p>';
+    '<p>It has not been evaluated on the official DVSGesture test set, and power use has not been measured on hardware.</p>';
   $('foot').textContent = 'Recorded ' + D.recorded.when.split(' ')[0] + ' with PyTorch ' + D.recorded.torch + ' on one CPU thread. Data: IBM DVSGesture.';
 
   const linked = D.gestures.findIndex(g => '#' + slug(g.name) === location.hash);

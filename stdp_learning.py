@@ -21,7 +21,7 @@ class STDPLearningProtocol:
             f_post=self.f_weight_update
         )
         
-        # HACKATHON VERIFICATION NOTE: LATERAL INHIBITION LOGIC
+        # NOTE: LATERAL INHIBITION LOGIC
         # As requested in the verification criteria, mathematical lateral inhibition
         # (applying an explicit negative bias penalty to neighboring neurons upon a spike)
         # is implemented directly inside the tensor forward pass in `snn_core.py`.

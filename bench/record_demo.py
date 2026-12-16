@@ -36,6 +36,58 @@ def event_frames(cl, n_steps):
     return dict(sizes=sizes, data=base64.b64encode(raw).decode())
 
 
+def load_conv():
+    """The convolutional SNN from bench.train_conv (fold 0), on the CPU."""
+    from bench.train_conv import build
+    net = build()
+    net.load_state_dict(torch.load(os.path.join(data.ROOT, "results", "cache", "conv_f0.pt"), map_location="cpu", weights_only=True))
+    return net.eval()
+
+
+@torch.no_grad()
+def conv_window_probs(net, cl):
+    """Causal predictions: after each 500 ms, classify the most recent 2 s seen so far. [windows, 11]"""
+    from spikingjelly.activation_based import functional
+    n = cl.T // 50
+    bins = np.zeros((n * 5, 2, 32, 32), np.float32)
+    for t in range(n * 50):
+        a, b = cl.off[t], cl.off[t + 1]
+        pix = cl.pix[a:b]
+        np.add.at(bins[t // 10], (pix // 16384, pix % 16384 // 128 // 4, pix % 128 // 4), cl.cnt[a:b])
+    x = torch.from_numpy(np.log1p(np.minimum(bins, 255)))
+    crops = torch.zeros(20, n, 2, 32, 32)
+    for k in range(n):
+        seen = x[max(0, (k + 1) * 5 - 20):(k + 1) * 5]
+        crops[:len(seen), k] = seen
+    functional.reset_net(net)
+    return torch.softmax(net(crops).mean(0), -1).numpy()
+
+
+def conv_streaming_accuracy(net, te, y):
+    torch.set_num_threads(8)
+    ok, by = [], {}
+    for n, i in enumerate(te):
+        cl = data.load_clip(int(i))
+        if cl.T < 50:
+            continue
+        p = conv_window_probs(net, cl)
+        run = p.cumsum(0).argmax(1) == y[i]
+        ok.append(bool(run[-1]))
+        for k in (1, 2, 4):
+            by.setdefault(str(k / 2), []).append(bool(run[min(k, len(run)) - 1]))
+        if (n + 1) % 50 == 0:
+            print(f"conv: {n + 1}/{len(te)} clips", flush=True)
+    torch.set_num_threads(1)
+    return dict(fold=0, test_clips=len(ok), full_clip_acc=float(np.mean(ok)),
+                acc_after_seconds={k: float(np.mean(v)) for k, v in by.items()})
+
+
+def spike_frames(S1):
+    """[steps, 256] spikes -> one 256-bit mask per 30 ms frame (which neurons fired), base64."""
+    frames = [S1[t:t + FRAME_STEPS].any(0) for t in range(0, len(S1), FRAME_STEPS)]
+    return base64.b64encode(np.packbits(np.array(frames), axis=1, bitorder="little").tobytes()).decode()
+
+
 def main():
     torch.set_num_threads(1)
     recs = data.index()
@@ -44,6 +96,11 @@ def main():
     assert not (set(users[tr]) & set(users[te]))
     net = gesture.load_net()
     readout = gesture.Readout()
+    conv = load_conv()
+    conv_stream = conv_streaming_accuracy(conv, te, y)
+    print(conv_stream, flush=True)
+    with open(os.path.join(data.ROOT, "results", "conv_streaming.json"), "w") as f:
+        json.dump(conv_stream, f, indent=1)
     m = ShallowSNN()
     with torch.no_grad():
         m.fc1.weight.copy_(net.W1T.t()); m.fc1.bias.zero_()
@@ -55,7 +112,8 @@ def main():
     for cls in range(11):
         i = int(next(j for j in te if y[j] == cls))
         cl = data.load_clip(i)
-        wins = []
+        wins, spikes = [], []
+        conv_p = conv_window_probs(conv, cl)
         for k in range(cl.T // 50):
             t0 = k * 50
             w = Win(cl, t0, t0 + 50)
@@ -63,14 +121,17 @@ def main():
             with torch.no_grad():
                 t = time.perf_counter(); s1d, s2d = m(x, apply_inhibition=True); dms = (time.perf_counter() - t) * 1000
             t = time.perf_counter(); r = net.run(w, inhibition=True, count=True, record=True); ems = (time.perf_counter() - t) * 1000
+            spikes.append(r["S1"].numpy() > 0)
             mism += int((s1d[:, 0] != r["S1"]).sum()); tot += int(s1d.sum())
             wins.append(dict(spikes=int(r["n_s1"]), events=int(r["events"]),
                              sparsity=r["active_px"] / (50 * N_PIX), event_ms=round(ems, 2),
                              dense_ms=round(dms, 2), sops=int(r["events"] * H + r["n_s1"] * C),
                              dense_macs=dense_macs,
-                             probs=[round(float(v), 4) for v in readout.probs(r["S1"].numpy())]))
+                             probs=[round(float(v), 4) for v in readout.probs(r["S1"].numpy())],
+                             conv=[round(float(v), 4) for v in conv_p[k]]))
         with open(os.path.join(clips_dir, f"{cls}.js"), "w") as f:
-            f.write(f"window.CLIPS[{cls}] = " + json.dumps(event_frames(cl, len(wins) * 50)) + ";\n")
+            payload = dict(event_frames(cl, len(wins) * 50), spikes=spike_frames(np.concatenate(spikes)))
+            f.write(f"window.CLIPS[{cls}] = " + json.dumps(payload) + ";\n")
         gestures.append(dict(label=cls, name=CLASS_NAMES[cls], user=int(users[i]),
                              clip_index=i, windows=wins))
         print(cls, CLASS_NAMES[cls], "user", users[i], len(wins), "windows", flush=True)
@@ -88,6 +149,7 @@ def main():
                       dense_vs_event_spike_mismatches=mism, hidden_spikes_compared=tot,
                       note="Every number was measured on this machine on real DVSGesture clips; this page only replays them."),
         gestures=gestures, results=results,
+        conv_streaming=conv_stream,
         streaming=json.load(open(os.path.join(data.ROOT, "results", "streaming_readout.json"))),
         conv={k: v for k, v in json.load(open(os.path.join(data.ROOT, "results", "conv_results.json"))).items() if k != "folds"})
     out = os.path.join(data.ROOT, "docs", "demo")
